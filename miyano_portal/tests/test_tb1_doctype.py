@@ -7,6 +7,7 @@ Dùng khách hàng ZZTB RIÊNG của bộ test này, không mượn khách thậ
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from miyano_portal.kho import vat_tu as vat_tu_mod
 
 KHACH = "ZZTB Benh Vien"
@@ -19,7 +20,7 @@ class TestThietBiDoctype(FrappeTestCase):
 		self.addCleanup(self._don)
 		frappe.get_doc({
 			"doctype": "Customer", "customer_name": KHACH,
-			"customer_type": "Company", "customer_group": "All Customer Groups",
+			"customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
 			"territory": "All Territories",
 		}).insert(ignore_permissions=True)
 		self.kp = frappe.get_doc({
@@ -69,7 +70,7 @@ class TestThietBiDoctype(FrappeTestCase):
 	def test_khoa_phong_khac_benh_vien_bi_chan(self):
 		khach_khac = frappe.get_doc({
 			"doctype": "Customer", "customer_name": "ZZTB Benh Vien Khac",
-			"customer_type": "Company", "customer_group": "All Customer Groups",
+			"customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
 			"territory": "All Territories",
 		}).insert(ignore_permissions=True)
 		self.addCleanup(
@@ -103,7 +104,7 @@ class TestVatTuMaySuDung(FrappeTestCase):
 		self.addCleanup(self._don)
 		frappe.get_doc({
 			"doctype": "Customer", "customer_name": KHACH,
-			"customer_type": "Company", "customer_group": "All Customer Groups",
+			"customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
 			"territory": "All Territories",
 		}).insert(ignore_permissions=True)
 		self.kho = frappe.get_doc({
@@ -169,7 +170,7 @@ class TestVatTuMaySuDung(FrappeTestCase):
 	def test_may_cua_benh_vien_khac_bi_chan(self):
 		khach2 = frappe.get_doc({
 			"doctype": "Customer", "customer_name": "ZZTB Benh Vien Khac",
-			"customer_type": "Company", "customer_group": "All Customer Groups",
+			"customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
 			"territory": "All Territories",
 		}).insert(ignore_permissions=True)
 		self.addCleanup(

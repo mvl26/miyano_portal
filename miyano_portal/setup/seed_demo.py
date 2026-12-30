@@ -1,5 +1,7 @@
 import frappe
 
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
+
 COMPANY = "Miyano Việt Nam"
 COMPANY_ABBR = "MYN"
 PRICE_LIST = "HĐNT-BVBM-2026"
@@ -178,7 +180,7 @@ def _ensure_customer(cust, ma_ngan=None):
                 "doctype": "Customer",
                 "customer_name": cust,
                 "customer_type": "Company",
-                "customer_group": "All Customer Groups",
+                "customer_group": nhom_khach_mac_dinh(),
                 "territory": "All Territories",
                 "default_price_list": PRICE_LIST,
             }
@@ -312,28 +314,6 @@ def _ensure_blanket_order(customer):
     return existing
 
 
-def _ensure_party_specific_items(customer):
-    for it in ITEMS:
-        if not frappe.db.exists(
-            "Party Specific Item",
-            {
-                "party_type": "Customer",
-                "party": customer,
-                "restrict_based_on": "Item",
-                "based_on_value": it["item_code"],
-            },
-        ):
-            frappe.get_doc(
-                {
-                    "doctype": "Party Specific Item",
-                    "party_type": "Customer",
-                    "party": customer,
-                    "restrict_based_on": "Item",
-                    "based_on_value": it["item_code"],
-                }
-            ).insert(ignore_permissions=True)
-
-
 def seed_demo() -> dict:
     """Idempotently create/ensure Miyano demo data. Safe to call repeatedly."""
     _ensure_company()
@@ -352,10 +332,10 @@ def seed_demo() -> dict:
         _ensure_user_permission(c["email"], cust)
         _ensure_portal_member(cust, c["email"])
 
-    # Blanket Order + Party Specific Item restriction for the first demo customer.
+    # Không khai Party Specific Item cho khách demo: cổng lấy danh mục từ Price List của khách, còn ERPNext v16
+    # chặn mọi mã ngoài danh sách đó ngay khi lưu đơn.
     bo_customer = CUSTOMERS[0]["name"]
     blanket_orders = [_ensure_blanket_order(bo_customer)]
-    _ensure_party_specific_items(bo_customer)
 
     return {
         "customers": customers,

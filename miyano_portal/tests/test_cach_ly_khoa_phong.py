@@ -21,6 +21,7 @@ from erpnext.selling.doctype.sales_order.sales_order import (
 )
 from erpnext.stock.doctype.stock_entry.stock_entry_utils import make_stock_entry
 
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from miyano_portal import dat_hang, permissions, portal_context
 from miyano_portal.api import kho as kho_api
 from miyano_portal.api import portal as portal_api
@@ -42,7 +43,7 @@ class _NenCachLy(FrappeTestCase):
 		frappe.set_user("Administrator")
 		frappe.get_doc({
 			"doctype": "Customer", "customer_name": KHACH,
-			"customer_type": "Company", "customer_group": "All Customer Groups",
+			"customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
 			"territory": "All Territories",
 			"custom_ma_ngan": MA_NGAN, "custom_cho_phep_mua_le": 1,
 		}).insert(ignore_permissions=True)
@@ -556,7 +557,7 @@ class TestCacEndpointDonKhacApDungPhamVi(_NenCachLy):
 		frappe.set_user(self.nv_a.user)
 		from unittest.mock import patch
 
-		with patch("frappe.utils.pdf.get_pdf", return_value=b"%PDF-fake"):
+		with patch("miyano_portal.tuong_thich.html_thanh_pdf", return_value=b"%PDF-fake"):
 			portal_api.portal_document_download("Sales Order", self.don_a)
 		self.assertEqual(frappe.local.response.filecontent, b"%PDF-fake")
 
@@ -1350,7 +1351,7 @@ class TestV3KhoaKhongGanKhoVanQuaDuocCong(_NenCachLy):
 		if not frappe.db.exists("Customer", khach_khac):
 			frappe.get_doc({
 				"doctype": "Customer", "customer_name": khach_khac,
-				"customer_type": "Company", "customer_group": "All Customer Groups",
+				"customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
 				"territory": "All Territories",
 			}).insert(ignore_permissions=True)
 		self.addCleanup(self._xoa_khach_khac, khach_khac)
@@ -1421,7 +1422,7 @@ class TestTask12bKhoaPhongKhongCanKho(_NenCachLy):
 		if not frappe.db.exists("Customer", khach_khac):
 			frappe.get_doc({
 				"doctype": "Customer", "customer_name": khach_khac,
-				"customer_type": "Company", "customer_group": "All Customer Groups",
+				"customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
 				"territory": "All Territories",
 			}).insert(ignore_permissions=True)
 		self.addCleanup(self._xoa_khach_khac_t12b, khach_khac)
@@ -1470,6 +1471,8 @@ class TestBienBanBanGiaoDaKy(_NenCachLy):
 
 	def setUp(self):
 		super().setUp()
+		# `miyano_erp` tắt mẫu này trên site mới; các bài ở đây kiểm trường hợp mẫu đang bật.
+		frappe.db.set_value("Print Format", "Miyano - Phiếu xuất kho (02-VT)", "disabled", 0)
 		self.so_a = self._don_submitted(self.kp_a.name)
 		self.dn_a = make_delivery_note(self.so_a.name)
 		self.dn_a.insert(ignore_permissions=True)
@@ -1504,7 +1507,7 @@ class TestBienBanBanGiaoDaKy(_NenCachLy):
 			frappe.get_doc({
 				"doctype": "Customer", "customer_name": self.KHACH_KHAC,
 				"customer_type": "Company",
-				"customer_group": "All Customer Groups",
+				"customer_group": nhom_khach_mac_dinh(),
 				"territory": "All Territories",
 			}).insert(ignore_permissions=True)
 			self.addCleanup(
@@ -1591,7 +1594,7 @@ class TestBienBanBanGiaoDaKy(_NenCachLy):
 
 		giu = {}
 		with patch(
-			"frappe.utils.pdf.get_pdf",
+			"miyano_portal.tuong_thich.html_thanh_pdf",
 			side_effect=lambda h, *a, **k: giu.setdefault("html", h) and b"" or b"%PDF-fake",
 		):
 			portal_api.portal_document_download("Delivery Note", self.dn_a.name)
@@ -1617,7 +1620,7 @@ class TestBienBanBanGiaoDaKy(_NenCachLy):
 		from unittest.mock import patch
 
 		giu = {}
-		with patch("frappe.utils.pdf.get_pdf", side_effect=lambda h, *a, **k: giu.setdefault("html", h) and b"" or b"%PDF"):
+		with patch("miyano_portal.tuong_thich.html_thanh_pdf", side_effect=lambda h, *a, **k: giu.setdefault("html", h) and b"" or b"%PDF"):
 			portal_api.portal_document_download("Delivery Note", self.dn_a.name)
 		html = giu["html"]
 		for phai_co in (
@@ -1646,7 +1649,7 @@ class TestBienBanBanGiaoDaKy(_NenCachLy):
 		frappe.set_user(self.nv_a.user)
 		from unittest.mock import patch
 
-		with patch("frappe.utils.pdf.get_pdf", return_value=b"%PDF-fake"):
+		with patch("miyano_portal.tuong_thich.html_thanh_pdf", return_value=b"%PDF-fake"):
 			portal_api.portal_document_download("Delivery Note", self.dn_a.name)
 		self.assertEqual(
 			frappe.local.response.filecontent, b"%PDF-fake",
@@ -1673,7 +1676,7 @@ class TestBienBanBanGiaoDaKy(_NenCachLy):
 		frappe.set_user(self.nv_a.user)
 		from unittest.mock import patch
 
-		with patch("frappe.utils.pdf.get_pdf", return_value=b"%PDF-fake"):
+		with patch("miyano_portal.tuong_thich.html_thanh_pdf", return_value=b"%PDF-fake"):
 			portal_api.portal_document_download("Delivery Note", self.dn_a.name)
 		self.assertEqual(
 			frappe.local.response.filecontent, b"%PDF-fake",
@@ -1709,7 +1712,7 @@ class TestBienBanBanGiaoDaKy(_NenCachLy):
 
 		giu = {}
 		with patch(
-			"frappe.utils.pdf.get_pdf",
+			"miyano_portal.tuong_thich.html_thanh_pdf",
 			side_effect=lambda h, *a, **k: giu.setdefault("html", h) and b"" or b"%PDF-fake",
 		):
 			portal_api.portal_document_download("Delivery Note", self.dn_a.name)

@@ -9,14 +9,24 @@ toàn bộ điểm mấu chốt của TC-E1-02: kiểm-rồi-ghi vẫn để l�
 tiến trình cùng đọc thấy "chưa có".
 """
 
+import importlib
+import importlib.util
 import json
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
 from miyano_portal.api import portal
+from miyano_portal.doc_hang import cho_doc_hang
 from miyano_portal.setup.seed_demo import seed_demo
 from miyano_portal.tests.fixtures_hop_dong import hop_dong_hieu_luc_dau_tien
+
+# v15 nối CSDL bằng pymysql, v16 bằng MySQLdb: mỗi thư viện một lớp lỗi riêng.
+LOI_TRUNG = tuple(
+    getattr(importlib.import_module(m), "IntegrityError")
+    for m in ("pymysql", "MySQLdb")
+    if importlib.util.find_spec(m)
+)
 
 VT = "VT0005"  # hạn mức 10.000 trong seed_demo — thoải mái cho các ca dưới
 
@@ -89,11 +99,9 @@ class TestIdempotencyDatHang(FrappeTestCase):
         Ở tầng này lỗi là `IntegrityError` thô của driver — Frappe chưa map
         gì cả vì ta không đi qua `Document`.
         """
-        import pymysql
-
         rid = _rid()
         self._dat(rid)
-        with self.assertRaises(pymysql.err.IntegrityError):
+        with self.assertRaises(LOI_TRUNG):
             frappe.db.sql(
                 """insert into `tabSales Order`
                    (name, customer, custom_request_id, docstatus,
@@ -124,7 +132,7 @@ class TestIdempotencyDatHang(FrappeTestCase):
             "item_code": VT, "qty": 1, "rate": 1000,
             "delivery_date": frappe.utils.add_days(frappe.utils.today(), 5),
         })
-        with self.assertRaises(frappe.UniqueValidationError):
+        with cho_doc_hang(), self.assertRaises(frappe.UniqueValidationError):
             khac.insert(ignore_permissions=True)
 
     def test_doc_lai_sau_dua_khong_thay_snapshot_cu_cua_giao_dich(self):

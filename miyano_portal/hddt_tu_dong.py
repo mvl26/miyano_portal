@@ -1,7 +1,7 @@
 """Tự lập chứng từ HĐĐT khi submit Sales Invoice — E7b.
 
 Nơi DUY NHẤT của app này gọi vào module HĐĐT của team khác
-(`apps/erpnext/erpnext/einvoice/`). Đổi chữ ký
+(`apps/miyano_erp/miyano_erp/miyano_einvoice/`). Đổi chữ ký
 `builder.create_from_sales_invoice` / `create_from_delivery_note` hay
 `actions.preview_draft` là vỡ đúng file này, không rải ra chỗ khác — xem
 `docs/HDDT-ban-giao-team-module.md`.
@@ -73,8 +73,8 @@ def lap_hddt_cho_hoa_don(sales_invoice, client=None) -> dict:
 
     `client` để test tiêm `FastClient` giả — đường sản xuất luôn để `None`.
     """
-    from erpnext.einvoice import builder
-    from erpnext.einvoice.fast_settings import check_enabled
+    from miyano_erp.miyano_einvoice import builder
+    from miyano_erp.miyano_einvoice.fast_settings import check_enabled
 
     ket_qua = {"tao": [], "bo_qua": [], "ly_do": None}
 
@@ -124,7 +124,7 @@ def lap_hddt_cho_hoa_don(sales_invoice, client=None) -> dict:
             continue
 
         try:
-            from erpnext.einvoice.actions import preview_draft
+            from miyano_erp.miyano_einvoice.actions import preview_draft
 
             preview_draft(fei, client=client)
             ket_qua["tao"].append(fei)
@@ -145,7 +145,7 @@ def lap_hddt_cho_hoa_don(sales_invoice, client=None) -> dict:
 
 def la_ban_3() -> bool:
     """Module HĐĐT của site là bản 3.0 (lập từ Sales Invoice)."""
-    from erpnext.einvoice import builder
+    from miyano_erp.miyano_einvoice import builder
 
     return hasattr(builder, "create_from_sales_invoice")
 

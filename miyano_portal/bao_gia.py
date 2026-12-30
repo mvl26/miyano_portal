@@ -12,6 +12,8 @@ import math
 import frappe
 from frappe.utils import add_days, cint, flt, formatdate, getdate, now_datetime, nowdate
 
+from miyano_portal.doc_hang import cho_doc_hang
+
 WORKFLOW = "Quotation - Client Portal"
 NGUON_CONG = "Client Portal"
 LOAI_DON_THEO_BAO_GIA = "Theo báo giá"
@@ -255,7 +257,8 @@ def _chen_khong_trung(bg, request_id) -> dict:
 	lần thua nhận lại báo giá của lần thắng."""
 	bg.flags.ignore_permissions = True
 	try:
-		bg.insert(ignore_permissions=True)
+		with cho_doc_hang():
+			bg.insert(ignore_permissions=True)
 	except frappe.UniqueValidationError:
 		cu = frappe.db.get_value(
 			"Quotation", {"custom_request_id": request_id},

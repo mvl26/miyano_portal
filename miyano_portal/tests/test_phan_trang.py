@@ -20,7 +20,10 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 from openpyxl import load_workbook
 
+from miyano_portal.doc_hang import cho_doc_hang
+from miyano_portal.nang_quyen import quyen_he_thong
 from miyano_portal.api import kho as kho_api
+from miyano_portal.tuong_thich import dem
 from miyano_portal.api import portal
 from miyano_portal.setup.seed_demo import COMPANY, PRICE_LIST
 from miyano_portal.setup.seed_kho_demo import seed_kho_demo
@@ -47,7 +50,8 @@ def _tao_don_test(customer, workflow_state, ngay=None):
     so.append("items", {"item_code": "VT0005", "qty": 1, "rate": 1000, "delivery_date": so.delivery_date})
     so.taxes = []
     so.taxes_and_charges = None
-    so.insert(ignore_permissions=True)
+    with cho_doc_hang():
+        so.insert(ignore_permissions=True)
     frappe.db.set_value("Sales Order", so.name, "workflow_state", workflow_state, update_modified=False)
     so.reload()
     return so
@@ -430,8 +434,10 @@ def _tao_hoa_don_test(customer, no=True):
         "item_code": "VT0005", "qty": 1, "rate": 1000,
         "income_account": INCOME_ACCOUNT, "cost_center": COST_CENTER,
     })
-    si.insert(ignore_permissions=True)
-    si.submit()
+    # v16 kiểm quyền trên tài khoản kế toán kể cả khi `ignore_permissions`.
+    with quyen_he_thong():
+        si.insert(ignore_permissions=True)
+        si.submit()
     if not no:
         # `Payment Entry.set_missing_values` gọi thẳng `frappe.has_permission
         # (throw=True)` bất kể `ignore_permissions` của `insert()` — BẪY
@@ -506,10 +512,7 @@ class TestPortalDashboardKpiKhongPhuThuocPhanTrang(FrappeTestCase):
                 _tao_hoa_don_test(BVBM, no=True)
             _tao_hoa_don_test(BVBM, no=False)  # đã thanh toán — KHÔNG được đếm
 
-            tat_ca = frappe.get_list(
-                "Sales Invoice", filters={"customer": BVBM, "outstanding_amount": [">", 0]},
-                fields=["count(name) as n"],
-            )[0].n
+            tat_ca = dem("Sales Invoice", theo_quyen=True, filters={"customer": BVBM, "outstanding_amount": [">", 0]})
             self.assertGreaterEqual(tat_ca, SO_LUONG)
 
             kpi = portal.portal_dashboard_kpi()

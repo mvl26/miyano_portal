@@ -2,8 +2,11 @@
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
+from freezegun import freeze_time
 from frappe.utils import getdate
 
+from miyano_portal.doc_hang import cho_doc_hang
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from miyano_portal import han_dung_khach
 
 COMPANY = "Miyano Việt Nam"
@@ -47,11 +50,24 @@ def _nhap_lo(item, kho, ma_lo, han, qty):
 	se.submit()
 
 
+# Các bài dưới đây dùng ngày cố định quanh tháng 10/2026. v16 từ chối nhập lô đã hết hạn so với HÔM NAY, nên
+# phải chạy với đồng hồ của thời điểm đó.
+_dong_ho = freeze_time("2026-10-20 09:00:00", tick=True)
+
+
+def setUpModule():
+	_dong_ho.start()
+
+
+def tearDownModule():
+	_dong_ho.stop()
+
+
 class TestHsdDon(FrappeTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		from erpnext.warehouse_operations.tests.kho_thu import dam_bao_kho_khong_vi_tri
+		from miyano_erp.warehouse_operations.tests.kho_thu import dam_bao_kho_khong_vi_tri
 
 		frappe.set_user("Administrator")
 		cls.kho = dam_bao_kho_khong_vi_tri()
@@ -59,7 +75,7 @@ class TestHsdDon(FrappeTestCase):
 		_tao_item(ITEM_KHONG_LO, 0)
 		if not frappe.db.exists("Customer", KHACH):
 			frappe.get_doc(
-				{"doctype": "Customer", "customer_name": KHACH, "customer_group": "All Customer Groups",
+				{"doctype": "Customer", "customer_name": KHACH, "customer_group": nhom_khach_mac_dinh(),
 				 "territory": "All Territories"}
 			).insert(ignore_permissions=True)
 		_nhap_lo(ITEM_LO, cls.kho, "_TEST-HSD-A", "2027-01-30", 5)
@@ -185,7 +201,8 @@ class TestHsdDon(FrappeTestCase):
 		try:
 			frappe.set_user(web)
 			frappe.clear_messages()
-			so = self._so(hsd=12, dong=[{"qty": 1}])
+			with cho_doc_hang():
+				so = self._so(hsd=12, dong=[{"qty": 1}])
 			self.assertEqual(so.items[0].custom_ket_qua_hsd, "Không đạt")
 			self.assertNotIn("HSD", json.dumps(frappe.local.message_log, ensure_ascii=False))
 		finally:

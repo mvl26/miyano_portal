@@ -7,6 +7,9 @@ Run with:
 
 import frappe
 
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
+from miyano_portal.setup.seed_demo import _ensure_portal_member
+
 COMPANY = "Miyano Việt Nam"
 COMPANY_ABBR = "MYN"
 
@@ -164,7 +167,7 @@ def _ensure_customer():
                 "doctype": "Customer",
                 "customer_name": CUSTOMER,
                 "customer_type": "Company",
-                "customer_group": "All Customer Groups",
+                "customer_group": nhom_khach_mac_dinh(),
                 "territory": "All Territories",
                 "tax_id": CUSTOMER_TAX_ID,
                 "default_price_list": PRICE_LIST,
@@ -345,6 +348,7 @@ def setup_uat() -> dict:
     portal_user = _ensure_portal_user()
     _ensure_contact()
     _ensure_user_permission()
+    _ensure_portal_member(customer, portal_user)
 
     contract = _ensure_blanket_order()
     stock = _ensure_opening_stock(warehouse)

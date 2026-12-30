@@ -20,6 +20,7 @@ import frappe
 from miyano_portal.portal_mua_le import ITEM_GIU_CHO as MA
 
 TEN = "Hàng đặt ngoài (chờ Miyano khớp mã)"
+DVT = "Cái"
 
 
 def _nhom_item():
@@ -38,12 +39,18 @@ def execute():
     ) if company else None
 
     if not frappe.db.exists("Item", MA):
+        # Cài app trước khi chạy setup wizard: chưa có nhóm hàng nào để gắn. `install.sau_setup_wizard` tạo sau.
+        if not _nhom_item():
+            return
+        # Site mới dựng chỉ có đơn vị tính tiếng Anh của ERPNext.
+        if not frappe.db.exists("UOM", DVT):
+            frappe.get_doc({"doctype": "UOM", "uom_name": DVT}).insert(ignore_permissions=True)
         doc = frappe.get_doc({
             "doctype": "Item",
             "item_code": MA,
             "item_name": TEN,
             "item_group": _nhom_item(),
-            "stock_uom": "Cái",
+            "stock_uom": DVT,
             "is_stock_item": 0,
             "is_sales_item": 1,
             "is_purchase_item": 0,

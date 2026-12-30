@@ -2,7 +2,7 @@
 
 Chủ đầu tư 02/10/2026: ở màn `/portal/dat-hang`, ô tìm vật tư đổi thành tìm
 theo TÊN XUẤT HOÁ ĐƠN (`item_name` — đúng tên hoá đơn điện tử in ra, xem
-`erpnext/einvoice/builder.py`), và thêm ô tìm theo TÊN THƯỜNG GỌI; trên Item có
+`miyano_erp/miyano_einvoice/builder.py`), và thêm ô tìm theo TÊN THƯỜNG GỌI; trên Item có
 bảng hai cột: tên thường gọi (chữ) + khách hàng (Link `Customer`).
 
 Theo từng khách hàng vì cùng một mặt hàng mỗi bệnh viện gọi một kiểu, và tên

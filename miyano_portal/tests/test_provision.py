@@ -1,5 +1,6 @@
 import frappe
 from frappe.tests.utils import FrappeTestCase
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from miyano_portal.setup.seed_demo import seed_demo
 from miyano_portal.api import portal
 
@@ -112,7 +113,7 @@ class TestProvision(FrappeTestCase):
         chắn đi đúng nhánh này."""
         frappe.get_doc({
             "doctype": "Customer", "customer_name": NEW_CUST,
-            "customer_type": "Company", "customer_group": "All Customer Groups",
+            "customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
             "territory": "All Territories",
         }).insert(ignore_permissions=True)
         self.addCleanup(frappe.db.delete, "User Permission", {"user": NEW_EMAIL})
@@ -186,7 +187,7 @@ class TestProvisionDienThoai(FrappeTestCase):
     def _tao_khach_va_user_truoc(self, ten_khach, email, mobile_no_ban_dau=None):
         frappe.get_doc({
             "doctype": "Customer", "customer_name": ten_khach,
-            "customer_type": "Company", "customer_group": "All Customer Groups",
+            "customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
             "territory": "All Territories",
         }).insert(ignore_permissions=True)
         self.addCleanup(frappe.db.delete, "User Permission", {"user": email})

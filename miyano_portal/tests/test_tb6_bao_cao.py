@@ -20,6 +20,7 @@ Nền dữ liệu (một kho `ZZTB9`):
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from miyano_portal.kho import desk_reports, reports
 
 KHACH = "ZZTB9 Benh Vien"
@@ -33,7 +34,7 @@ class TestBaoCaoThietBi(FrappeTestCase):
 
 		frappe.get_doc({
 			"doctype": "Customer", "customer_name": KHACH,
-			"customer_type": "Company", "customer_group": "All Customer Groups",
+			"customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
 			"territory": "All Territories",
 		}).insert(ignore_permissions=True)
 		self.kho = frappe.get_doc({
@@ -332,7 +333,7 @@ class TestBaoCaoTheoMay(FrappeTestCase):
 		for ten in (KHACH_MAY_A, KHACH_MAY_B):
 			frappe.get_doc({
 				"doctype": "Customer", "customer_name": ten,
-				"customer_type": "Company", "customer_group": "All Customer Groups",
+				"customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
 				"territory": "All Territories",
 			}).insert(ignore_permissions=True)
 		self.khach = KHACH_MAY_A

@@ -420,6 +420,9 @@ class TestBaoGiaEndpoint(NenBaoGia):
 			giu["html"] = html
 			return b"%PDF-fake"
 
+		# v16 dựng PDF bằng Chrome theo khai báo của mẫu in; ép wkhtmltopdf để đi qua `get_pdf` như v15.
+		if frappe.get_meta("Print Format").has_field("pdf_generator"):
+			frappe.db.set_value("Print Format", "Miyano - Yêu cầu báo giá", "pdf_generator", "wkhtmltopdf")
 		with patch("frappe.utils.pdf.get_pdf", side_effect=pdf_gia):
 			self._goi(self.ql_a, portal.portal_bao_gia_pdf, None, bg.name)
 		self.assertIn(bg.name, giu["html"])

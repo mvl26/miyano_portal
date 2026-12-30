@@ -290,6 +290,7 @@ SEARCH_GUARD_AP_QUA_HOOK: dict[str, str] = {
 	"client_get": "cùng cơ chế client_get_list, qua frappe.client.get + has_permission (sales_has_permission/generic_has_permission đã có vế khoa)",
 	"client_get_value": "gọi frappe.client.get_value -> get_list nội bộ, cùng permission_query_conditions",
 	"client_validate_link": "chỉ chặn trục doctype con (frappe.is_table); doctype cha đi qua exists()+has_permission, đã có vế khoa",
+	"client_validate_link_and_fetch": "bản v16 của client_validate_link: đi qua search_widget gốc (query ép None, bỏ ignore_user_permissions) -> permission_query_conditions đã có vế khoa",
 	"client_has_permission": "gọi thẳng frappe.client.has_permission -> frappe.has_permission -> sales_has_permission/generic_has_permission, đã có vế khoa",
 }
 

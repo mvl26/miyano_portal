@@ -359,7 +359,9 @@ class TestChotBaoGiaDaCoDon(NenSoatTrinhDuyet):
 			"miyano_portal.bao_gia.chan_don_thu_hai_tu_bao_gia_cong",
 			su_kien["Sales Order"]["validate"],
 		)
-		self.assertNotIn("before_insert", su_kien["Sales Order"])
+		self.assertFalse(
+			[h for h in su_kien["Sales Order"].get("before_insert", []) if h.startswith("miyano_portal.")]
+		)
 
 	def test_desk_go_nut_tao_don_va_dat_la_da_mat(self):
 		ma = _bo_chu_thich((JS / "quotation.js").read_text(encoding="utf-8"))

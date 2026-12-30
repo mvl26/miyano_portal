@@ -1,5 +1,6 @@
 import frappe
 from frappe.tests.utils import FrappeTestCase
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from miyano_portal.setup.seed_kho_demo import seed_kho_demo
 from miyano_portal.kho import ledger
 
@@ -63,7 +64,7 @@ class TestKhoWarehouse(FrappeTestCase):
                 "doctype": "Customer",
                 "customer_name": ten,
                 "customer_type": "Company",
-                "customer_group": "All Customer Groups",
+                "customer_group": nhom_khach_mac_dinh(),
                 "territory": "All Territories",
             }).insert(ignore_permissions=True)
         return ten
@@ -635,7 +636,7 @@ class TestKhoReplayVouchersIntoLedger(FrappeTestCase):
                 "doctype": "Customer",
                 "customer_name": customer,
                 "customer_type": "Company",
-                "customer_group": "All Customer Groups",
+                "customer_group": nhom_khach_mac_dinh(),
                 "territory": "All Territories",
             }).insert(ignore_permissions=True)
 

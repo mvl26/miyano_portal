@@ -22,6 +22,7 @@ nào seed từ đây.
 
 import frappe
 
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from miyano_portal.api import kho as kho_api
 from miyano_portal.setup import uat_runner
 from miyano_portal.setup.uat_scenario import (
@@ -246,7 +247,7 @@ def _ensure_customer() -> str:
 			"doctype": "Customer",
 			"customer_name": CUSTOMER,
 			"customer_type": "Company",
-			"customer_group": "All Customer Groups",
+			"customer_group": nhom_khach_mac_dinh(),
 			"territory": "All Territories",
 			"tax_id": CUSTOMER_TAX_ID,
 			"default_price_list": PRICE_LIST,
@@ -557,6 +558,7 @@ def _dat_don(contract: str, po: str, gio_hang: list[dict], ghi_chu: str) -> str:
 			po=po,
 			delivery_date=_ngay(3),
 			note=ghi_chu,
+			request_id=frappe.generate_hash(length=20),
 		)
 	if not kq["sales_order"]:
 		# Spec 2026-10-12 §5 — giỏ còn mã chưa có giá sinh Quotation chứ không

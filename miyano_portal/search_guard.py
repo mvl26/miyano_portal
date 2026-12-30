@@ -122,6 +122,16 @@ def _la_khach_cong(user: str | None = None) -> bool:
     return frappe.get_cached_value("User", user, "user_type") == "Website User"
 
 
+# Tham số v16 thêm vào `search_link`/`search_widget`: phân trang danh sách gợi ý, kiểm quyền theo ô Link.
+# Danh sách này chỉ áp cho khách cổng; nhân viên được chuyển nguyên mọi tham số cho hàm gốc.
+_THAM_SO_V16 = ("link_fieldname", "start", "include_image", "keep_order")
+
+
+def _tham_so_v16(them: dict) -> dict:
+    """`frappe.call` tự bỏ tham số mà hàm gốc không nhận, nên trên v15 các tham số này không gây lỗi."""
+    return {k: them[k] for k in _THAM_SO_V16 if k in them}
+
+
 @frappe.whitelist()
 def search_link(
     doctype: str,
@@ -132,12 +142,14 @@ def search_link(
     searchfield: str | None = None,
     reference_doctype: str | None = None,
     ignore_user_permissions: bool = False,
+    **them,
 ):
     if _la_khach_cong():
         if doctype in _TU_CHOI:
             return []
         try:
-            return _frappe_search.search_link(
+            return frappe.call(
+                _frappe_search.search_link,
                 doctype,
                 txt,
                 # `query` cho phép chỉ định một hàm truy vấn tuỳ ý; với khách
@@ -158,12 +170,21 @@ def search_link(
                 reference_doctype=reference_doctype,
                 # ĐÂY là dòng bịt lỗ.
                 ignore_user_permissions=False,
+                **_tham_so_v16(them),
             )
         except frappe.PermissionError:
             return []
-    return _frappe_search.search_link(
-        doctype, txt, query, filters, page_length,
-        searchfield, reference_doctype, ignore_user_permissions,
+    return frappe.call(
+        _frappe_search.search_link,
+        doctype=doctype,
+        txt=txt,
+        query=query,
+        filters=filters,
+        page_length=page_length,
+        searchfield=searchfield,
+        reference_doctype=reference_doctype,
+        ignore_user_permissions=ignore_user_permissions,
+        **them,
     )
 
 
@@ -180,12 +201,14 @@ def search_widget(
     as_dict: bool = False,
     reference_doctype: str | None = None,
     ignore_user_permissions: bool = False,
+    **them,
 ):
     if _la_khach_cong():
         if doctype in _TU_CHOI:
             return []
         try:
-            return _frappe_search.search_widget(
+            return frappe.call(
+                _frappe_search.search_widget,
                 doctype,
                 txt,
                 query=None,
@@ -212,13 +235,24 @@ def search_widget(
                 as_dict=as_dict,
                 reference_doctype=reference_doctype,
                 ignore_user_permissions=False,
+                **_tham_so_v16(them),
             )
         except frappe.PermissionError:
             return []
-    return _frappe_search.search_widget(
-        doctype, txt, query, searchfield, start, page_length,
-        filters, filter_fields, as_dict, reference_doctype,
-        ignore_user_permissions,
+    return frappe.call(
+        _frappe_search.search_widget,
+        doctype=doctype,
+        txt=txt,
+        query=query,
+        searchfield=searchfield,
+        start=start,
+        page_length=page_length,
+        filters=filters,
+        filter_fields=filter_fields,
+        as_dict=as_dict,
+        reference_doctype=reference_doctype,
+        ignore_user_permissions=ignore_user_permissions,
+        **them,
     )
 
 
@@ -365,6 +399,36 @@ def client_validate_link(doctype: str, docname: str, fields=None):
     from frappe.client import validate_link as _frappe_client_validate_link
 
     return _frappe_client_validate_link(doctype, docname, fields)
+
+
+@frappe.whitelist(methods=["GET", "QUERY"])
+def client_validate_link_and_fetch(
+    doctype: str, docname: str | int, fields_to_fetch=None, query=None, filters=None, **them
+):
+    """Bản v16 của `validate_link` (v16 đã bỏ tên cũ). Hàm gốc gọi `search_widget` và `get_value` bằng tham
+    chiếu nội bộ, nên không lớp bọc nào khác ở file này che được nó."""
+    if _la_khach_cong():
+        if frappe.is_table(doctype):
+            frappe.throw(
+                _("Không có quyền truy cập dữ liệu này"), frappe.PermissionError
+            )
+        if doctype in _TU_CHOI:
+            return {}
+        # Cùng luật với `search_widget` ở trên: khách không chọn được hàm truy vấn, không tắt được quyền.
+        query = None
+        them = {}
+
+    from frappe.client import validate_link_and_fetch as _goc
+
+    return frappe.call(
+        _goc,
+        doctype=doctype,
+        docname=docname,
+        fields_to_fetch=fields_to_fetch,
+        query=query,
+        filters=filters,
+        **them,
+    )
 
 
 @frappe.whitelist()

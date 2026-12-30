@@ -8,7 +8,7 @@ app_license = "mit"
 # Apps
 # ------------------
 
-required_apps = ["frappe/frappe", "erpnext"]
+required_apps = ["frappe/frappe", "erpnext", "mvl26/miyano_erp"]
 
 # Each item in the list will be shown as an app in the apps page
 # add_to_apps_screen = [
@@ -142,6 +142,7 @@ jinja = {
 # rồi mới gọi hook này, nên site mới không có workflow/custom field/notification
 # nào nếu không chạy lại patch ở đây. Xem `miyano_portal/install.py`.
 after_install = "miyano_portal.install.after_install"
+setup_wizard_complete = "miyano_portal.install.sau_setup_wizard"
 
 # Uninstallation
 # ------------
@@ -375,6 +376,9 @@ override_doctype_class = {
 	"Notification": "miyano_portal.overrides.notification.Notification",
 }
 
+# v16: xem docstring `doc_hang.py`. v15 không biết hook này và cũng không cần.
+extend_doctype_class = {"Item": "miyano_portal.doc_hang.ItemChoCong"}
+
 # Document Events
 # ---------------
 # Hook on document methods and events
@@ -589,7 +593,7 @@ scheduler_events = {
 # Testing
 # -------
 
-# before_tests = "miyano_portal.install.before_tests"
+before_tests = "miyano_portal.testing.before_tests"
 
 # ------------------------------------------------------------------
 # Overriding Methods — BA v2 §NG-37 + NG-37b (NG-37b ngoài BA v2 gốc, thêm
@@ -661,6 +665,8 @@ override_whitelisted_methods = {
 	# định tuyến từ ngoài vào phải có một lớp bọc riêng.
 	"frappe.client.get_value": "miyano_portal.search_guard.client_get_value",
 	"frappe.client.validate_link": "miyano_portal.search_guard.client_validate_link",
+	# Tên mới của `validate_link` từ v16. Giữ cả hai để app chạy được trên v15 lẫn v16.
+	"frappe.client.validate_link_and_fetch": "miyano_portal.search_guard.client_validate_link_and_fetch",
 	"frappe.client.has_permission": "miyano_portal.search_guard.client_has_permission",
 }
 # override_doctype_dashboards = {

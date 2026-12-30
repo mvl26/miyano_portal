@@ -13,6 +13,8 @@ field mà bản thân field sắp bị xoá.
 """
 
 import frappe
+
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from frappe.tests.utils import FrappeTestCase
 
 from miyano_portal import dat_hang
@@ -46,7 +48,7 @@ class TestMuaLeMacDinhBat(FrappeTestCase):
         kh = frappe.get_doc({
             "doctype": "Customer",
             "customer_name": TEN_KHACH_MOI,
-            "customer_type": "Company",
+            "customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
         }).insert(ignore_permissions=True)
         # Field cũ còn tồn tại vật lý (chưa chạy patch xoá) mang `default=1`
         # — ép về 0 tường minh để phép thử này không ăn may nhờ default, mà

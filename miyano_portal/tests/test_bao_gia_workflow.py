@@ -114,10 +114,11 @@ class TestBaoGiaWorkflow(NenBaoGia):
 	# ---- I4: mở lại báo giá hết hạn
 
 	def _nguoi_dung_desk(self, email, vai):
+		# Kèm Stock User: ERPNext v16 đòi quyền đọc Item khi lưu chứng từ, mà Sales Manager không có.
 		if not frappe.db.exists("User", email):
 			frappe.get_doc({
 				"doctype": "User", "email": email, "first_name": email.split("@")[0],
-				"send_welcome_email": 0, "roles": [{"role": vai}],
+				"send_welcome_email": 0, "roles": [{"role": vai}, {"role": "Stock User"}],
 			}).insert(ignore_permissions=True)
 		return email
 

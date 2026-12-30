@@ -19,6 +19,8 @@ import math
 import frappe
 from frappe.utils import cint, flt, getdate, today
 
+from miyano_portal.tuong_thich import ton_theo_lo
+
 # Tài khoản cổng khách hàng ĐỌC ĐƯỢC đơn của chính họ
 # (`permissions.sales_has_permission`), nên "có quyền đọc Sales Order" không
 # chặn được họ. Chốt bằng danh sách vai đặt tên rõ, theo tiền lệ
@@ -164,21 +166,29 @@ def _ton_het_han(item_code: str, warehouse: str) -> float:
 	có sổ lô đi kèm (1/60). Lấy tổng lô còn hạn thì mặt hàng đó ra 0 và báo
 	thiếu sai; cách này chỉ trừ thứ biết chắc là hết hạn.
 	"""
-	from erpnext.stock.doctype.batch.batch import get_batch_qty
+	# Từ v16, `for_stock_levels=True` trả cả lô vô hiệu hoá (v15 thì không). Bỏ chúng ở cả hai lời gọi:
+	# `_ton_lo_vo_hieu` đếm riêng, để lọt vào đây là trừ hai lần.
+	tat_ca = ton_theo_lo(item_code, warehouse, ca_lo_het_han=True)
+	vo_hieu = set(
+		frappe.get_all(
+			"Batch",
+			filters={"name": ["in", [b.get("batch_no") for b in tat_ca]], "disabled": 1},
+			pluck="name",
+		)
+	) if tat_ca else set()
 
-	def tong(**kw):
-		lo = get_batch_qty(item_code=item_code, warehouse=warehouse, **kw) or []
-		return sum(flt(b.get("qty")) for b in lo)
+	def tong(lo):
+		return sum(flt(b.get("qty")) for b in lo or [] if b.get("batch_no") not in vo_hieu)
 
-	return flt(max(tong(for_stock_levels=True) - tong(), 0), DO_CHINH_XAC)
+	con_han = ton_theo_lo(item_code, warehouse)
+	return flt(max(tong(tat_ca) - tong(con_han), 0), DO_CHINH_XAC)
 
 
 def _ton_lo_vo_hieu(item_code: str, warehouse: str) -> float:
 	"""Tổng tồn của các lô bị VÔ HIỆU HOÁ (`Batch.disabled`) tại một kho.
 
 	Lô cách ly / thu hồi: hàng vẫn nằm trong `Bin` nhưng ERPNext không cho
-	chọn lô đó để xuất. `get_batch_qty` bỏ lô vô hiệu ở CẢ HAI lời gọi của
-	`_ton_het_han`, nên chúng không lọt vào phần "hết hạn" — phải đếm riêng,
+	chọn lô đó để xuất. `_ton_het_han` bỏ lô vô hiệu ở CẢ HAI vế, nên chúng không lọt vào phần "hết hạn" — phải đếm riêng,
 	và vì thế cũng không bị trừ hai lần khi lô vừa hết hạn vừa vô hiệu.
 	"""
 	kq = frappe.db.sql(

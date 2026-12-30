@@ -22,6 +22,7 @@ from frappe.model.base_document import get_controller
 from frappe.model.document import Document
 from frappe.tests.utils import FrappeTestCase
 from frappe.www import printview
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from miyano_portal.api import kho as kho_api
 from miyano_portal.kho import permissions as kho_perms
 from miyano_portal.kho.voucher_item import VoucherItemBase
@@ -257,7 +258,7 @@ KHONG_PHAI_DOCTYPE_KHO: tuple[str, ...] = (
 # "kho khách hàng"); `Fast EInvoice *` có hình dạng hoàn toàn khác (buyer_*,
 # fei_document, lines...), gộp vào sẽ làm vỡ hàng loạt test đó mà không tăng
 # thêm gì cho an ninh.
-EINVOICE_MODULE = "Einvoice"
+EINVOICE_MODULE = "Miyano Einvoice"
 
 # Doctype MANG dữ liệu khách (customer/buyer_* trực tiếp, hoặc link/child về
 # một doctype có customer/buyer_*) — phải nằm trong diện phủ cách ly.
@@ -294,8 +295,11 @@ EINVOICE_DOCTYPES_MANG_DU_LIEU_KHACH: tuple[str, ...] = (
 #   * "Fast EInvoice Notify User" — istable=1, bảng con multiselect của
 #     Settings (`notify_on_error`): danh sách USER NỘI BỘ Miyano nhận cảnh
 #     báo lỗi, không phải dữ liệu của khách hàng nào.
+#   * "Incoming EInvoice", "Incoming EInvoice Finding" — hoá đơn NCC gửi cho
+#     Miyano (chiều mua vào) và các điểm cần xem của nó, không gắn khách nào.
 EINVOICE_DOCTYPES_KHONG_MANG_DU_LIEU_KHACH: tuple[str, ...] = (
     "Fast EInvoice Settings", "Fast EInvoice Notify User",
+    "Incoming EInvoice", "Incoming EInvoice Finding",
 )
 
 
@@ -752,7 +756,7 @@ class TestKhoIsolation(FrappeTestCase):
         if not frappe.db.exists("Customer", cust):
             frappe.get_doc({
                 "doctype": "Customer", "customer_name": cust,
-                "customer_type": "Company", "customer_group": "All Customer Groups",
+                "customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
                 "territory": "All Territories",
             }).insert(ignore_permissions=True)
         u = "chua_mo_kho@demo.miyano"

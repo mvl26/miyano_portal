@@ -59,7 +59,7 @@ def _ensure_ke_toan_hddt_user():
 
 
 def _noi_dung_pdf_tra_ve():
-    from erpnext.einvoice.tests.test_fixtures import minimal_pdf_bytes
+    from miyano_erp.miyano_einvoice.tests.test_fixtures import minimal_pdf_bytes
 
     noi_dung = frappe.local.response.filecontent
     # `File.get_content()` giải mã sang `str` khi nội dung là ASCII thuần
@@ -149,7 +149,7 @@ class _E7Fixture(FrappeTestCase):
         # theo phiếu giao — đúng hình dạng mà patch `einvoice_source_sales_
         # invoice` đóng dấu cho dữ liệu cũ, và cổng vẫn phải đọc được.
         if doc.meta.has_field("source_doctype"):
-            from erpnext.einvoice.constants import SOURCE_DELIVERY_NOTE_V2
+            from miyano_erp.miyano_einvoice.constants import SOURCE_DELIVERY_NOTE_V2
 
             doc.source_doctype = SOURCE_DELIVERY_NOTE_V2
         # ERPNext (aae6c658, 22/09/2026) chặn INSERT bản ghi mang sẵn số hoá
@@ -175,7 +175,7 @@ class _E7Fixture(FrappeTestCase):
         # `File.before_insert`. Dùng lại đúng helper module HĐĐT đã tự viết
         # cho chính bài toán này (`erpnext/einvoice/tests/test_fixtures.py`) thay
         # vì viết một bản PDF tối thiểu thứ hai.
-        from erpnext.einvoice.tests.test_fixtures import minimal_pdf_bytes
+        from miyano_erp.miyano_einvoice.tests.test_fixtures import minimal_pdf_bytes
         from frappe.utils.file_manager import save_file
 
         noi_dung = noi_dung or minimal_pdf_bytes()
@@ -343,10 +343,10 @@ class TestBadgeGroups(_E7Fixture):
 
     def test_status_meta_khop_dung_14_ma_that(self):
         """Chốt từ vựng: `_STATUS_META` phải khớp CHÍNH XÁC 14 mã của
-        `erpnext.einvoice.constants.STATUSES` — nếu module HĐĐT đổi/thêm mã
+        `miyano_erp.miyano_einvoice.constants.STATUSES` — nếu module HĐĐT đổi/thêm mã
         mà không cập nhật adapter, test này đỏ thay vì badge âm thầm rơi về
         "Đang phát hành HĐĐT" sai sự thật cho một trạng thái đã biết."""
-        from erpnext.einvoice.constants import STATUSES
+        from miyano_erp.miyano_einvoice.constants import STATUSES
 
         self.assertEqual(set(einvoice._STATUS_META), set(STATUSES))
 
@@ -392,7 +392,7 @@ class TestLineage(_E7Fixture):  # NL-12.2 / NL-12.3
         # cách ghi (tên field, giá trị status) thì fixture vẫn "đúng" theo
         # trí nhớ cũ trong khi cổng hiển thị sai badge trên chứng từ thuế đã
         # huỷ, và test vẫn xanh. Gọi hàm thật đóng khoảng hở đó.
-        from erpnext.einvoice.lineage import mark_original_superseded
+        from miyano_erp.miyano_einvoice.lineage import mark_original_superseded
         mark_original_superseded(con)
 
         block = einvoice.block_for(si.name, CUSTOMER_BM)
@@ -429,7 +429,7 @@ class TestLineage(_E7Fixture):  # NL-12.2 / NL-12.3
         self._dinh_pdf(con)
         # review P0 (kiểm thử hệ thống, TC-E7-04) — gọi hàm thật, xem giải
         # thích ở `test_lien_ket_hai_chieu_dieu_chinh` phía trên.
-        from erpnext.einvoice.lineage import mark_original_superseded
+        from miyano_erp.miyano_einvoice.lineage import mark_original_superseded
         mark_original_superseded(con)
 
         block = einvoice.block_for(si.name, CUSTOMER_BM)
@@ -501,7 +501,7 @@ class TestMultiFEI(_E7Fixture):
         self._dinh_pdf(con)
         # review P0 (kiểm thử hệ thống, TC-E7-04) — gọi hàm thật, xem giải
         # thích ở `TestLineage.test_lien_ket_hai_chieu_dieu_chinh`.
-        from erpnext.einvoice.lineage import mark_original_superseded
+        from miyano_erp.miyano_einvoice.lineage import mark_original_superseded
         mark_original_superseded(con)
 
         frappe.set_user(BM_USER)
@@ -715,7 +715,7 @@ class TestNhomNhap(_E7Fixture):
     (NL-12.1 — công nợ vẫn hiện bình thường)."""
 
     def _dinh_pdf_nhap(self, fei_doc):
-        from erpnext.einvoice.tests.test_fixtures import minimal_pdf_bytes
+        from miyano_erp.miyano_einvoice.tests.test_fixtures import minimal_pdf_bytes
         from frappe.utils.file_manager import save_file
 
         f = save_file(f"Nhap_{fei_doc.name}.pdf", minimal_pdf_bytes(), FEI, fei_doc.name, is_private=1)

@@ -13,6 +13,8 @@ Hai điều cả file này tồn tại để chốt, vì cả hai đều là lo�
 """
 
 import frappe
+
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from frappe.tests.utils import FrappeTestCase
 
 from erpnext.stock.doctype.stock_entry.stock_entry_utils import make_stock_entry
@@ -45,7 +47,7 @@ def _khach_va_user(customer: str, email: str) -> None:
 	if not frappe.db.exists("Customer", customer):
 		frappe.get_doc({
 			"doctype": "Customer", "customer_name": customer,
-			"customer_type": "Company",
+			"customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
 		}).insert(ignore_permissions=True)
 	if not frappe.db.exists("User", email):
 		u = frappe.get_doc({

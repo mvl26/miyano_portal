@@ -5,6 +5,8 @@ phiếu nháp tạo trước khi bật cờ vẫn ghi sổ được (tránh kho�
 """
 
 import frappe
+
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from frappe.tests.utils import FrappeTestCase
 
 KHACH = "ZZTB3 Benh Vien"
@@ -18,7 +20,7 @@ class TestBatBuocThietBi(FrappeTestCase):
 		self.addCleanup(self._don)
 		frappe.get_doc({
 			"doctype": "Customer", "customer_name": KHACH,
-			"customer_type": "Company", "customer_group": "All Customer Groups",
+			"customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
 			"territory": "All Territories",
 		}).insert(ignore_permissions=True)
 		self.kho = frappe.get_doc({
@@ -170,7 +172,7 @@ class TestBatBuocThietBi(FrappeTestCase):
 		chỉ được có một kho (_one_per_customer)."""
 		frappe.get_doc({
 			"doctype": "Customer", "customer_name": KHACH_MOI,
-			"customer_type": "Company", "customer_group": "All Customer Groups",
+			"customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
 			"territory": "All Territories",
 		}).insert(ignore_permissions=True)
 		kho_moi = frappe.get_doc({
