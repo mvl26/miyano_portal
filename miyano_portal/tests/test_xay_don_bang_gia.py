@@ -174,6 +174,11 @@ class TestXayDonBangGia(FrappeTestCase):
 		dvt_khac = frappe.db.get_value("UOM", {"name": ["!=", dvt_goc]}, "name")
 		self.assertTrue(dvt_khac, "Site test không có đơn vị tính thứ hai.")
 		self.assertNotEqual(dvt_khac, dvt_goc)
+		# v16 không nhận dòng giá theo đơn vị mà mặt hàng chưa khai quy đổi.
+		mat_hang = frappe.get_doc("Item", self.item_boi_so)
+		if not any(r.uom == dvt_khac for r in mat_hang.uoms):
+			mat_hang.append("uoms", {"uom": dvt_khac, "conversion_factor": 10})
+			mat_hang.save(ignore_permissions=True)
 		frappe.get_doc({
 			"doctype": "Item Price", "item_code": self.item_boi_so,
 			"price_list": self.price_list, "selling": 1, "price_list_rate": 880000,

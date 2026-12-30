@@ -10,6 +10,7 @@ from miyano_portal.portal_thong_bao_khach import (
     bao_da_nhap_hang,
     kiem_tra_dinh_tuyen_thong_bao_khach,
 )
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from miyano_portal.setup.seed_demo import seed_demo
 
 BVBM = "Bệnh viện Bạch Mai"
@@ -70,7 +71,7 @@ class TestBaoDaNhapHang(FrappeTestCase):
         if not frappe.db.exists("Customer", khach):
             frappe.get_doc({
                 "doctype": "Customer", "customer_name": khach,
-                "customer_type": "Company", "customer_group": "All Customer Groups",
+                "customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
                 "territory": "All Territories",
             }).insert(ignore_permissions=True)
 
@@ -143,7 +144,7 @@ class TestKiemTraDinhTuyenThongBaoKhach(FrappeTestCase):
         if not frappe.db.exists("Customer", khach):
             frappe.get_doc({
                 "doctype": "Customer", "customer_name": khach,
-                "customer_type": "Company", "customer_group": "All Customer Groups",
+                "customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
                 "territory": "All Territories",
             }).insert(ignore_permissions=True)
         doc = frappe._dict(

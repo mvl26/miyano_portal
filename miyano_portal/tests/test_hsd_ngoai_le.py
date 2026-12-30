@@ -2,7 +2,9 @@
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
+from freezegun import freeze_time
 
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from miyano_portal import han_dung_khach
 from miyano_portal.han_dung_khach import VAI_TRO_NGOAI_LE, ghi_ngoai_le, go_ngoai_le
 from miyano_portal.tests.test_hsd_don import COMPANY, ITEM_KHONG_LO, ITEM_LO, KHACH, _nhap_lo, _tao_item
@@ -37,11 +39,24 @@ def _tao_user(email, vai_tro):
 	).insert(ignore_permissions=True)
 
 
+# Các bài dưới đây dùng ngày cố định quanh tháng 10/2026. v16 từ chối nhập lô đã hết hạn so với HÔM NAY, nên
+# phải chạy với đồng hồ của thời điểm đó.
+_dong_ho = freeze_time("2026-10-20 09:00:00", tick=True)
+
+
+def setUpModule():
+	_dong_ho.start()
+
+
+def tearDownModule():
+	_dong_ho.stop()
+
+
 class TestHsdNgoaiLe(FrappeTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		from erpnext.warehouse_operations.tests.kho_thu import dam_bao_kho_khong_vi_tri
+		from miyano_erp.warehouse_operations.tests.kho_thu import dam_bao_kho_khong_vi_tri
 
 		frappe.set_user("Administrator")
 		cls.kho = dam_bao_kho_khong_vi_tri()
@@ -49,7 +64,7 @@ class TestHsdNgoaiLe(FrappeTestCase):
 		_tao_item(ITEM_KHONG_LO, 0)
 		if not frappe.db.exists("Customer", KHACH):
 			frappe.get_doc(
-				{"doctype": "Customer", "customer_name": KHACH, "customer_group": "All Customer Groups",
+				{"doctype": "Customer", "customer_name": KHACH, "customer_group": nhom_khach_mac_dinh(),
 				 "territory": "All Territories"}
 			).insert(ignore_permissions=True)
 		if not frappe.db.exists("Batch", "_TEST-NL-A"):
@@ -60,7 +75,7 @@ class TestHsdNgoaiLe(FrappeTestCase):
 		_tao_user(USER_HAN_CHE, ["Sales User"])
 		if not frappe.db.exists("Customer", KHACH_KHAC):
 			frappe.get_doc(
-				{"doctype": "Customer", "customer_name": KHACH_KHAC, "customer_group": "All Customer Groups",
+				{"doctype": "Customer", "customer_name": KHACH_KHAC, "customer_group": nhom_khach_mac_dinh(),
 				 "territory": "All Territories"}
 			).insert(ignore_permissions=True)
 		frappe.get_doc(

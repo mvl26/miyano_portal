@@ -652,6 +652,8 @@ class TestBackfillNguonGia(FrappeTestCase):
 	`TestNguonGiaDong`, và tự dọn state DB thô nó tạo ra."""
 
 	def setUp(self):
+		if not frappe.db.has_column("Portal De Xuat Mua", "loai_don"):
+			self.skipTest("site cài mới không có cột cũ `loai_don`; patch chỉ có việc trên site cũ")
 		frappe.set_user("Administrator")
 		_don_phieu_cu()
 		f = dung_fixture(self)

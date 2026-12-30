@@ -19,7 +19,7 @@ from frappe.tests.utils import FrappeTestCase
 
 from miyano_portal.api import portal
 from miyano_portal.portal_mua_le import ITEM_GIU_CHO
-from miyano_portal.setup.seed_demo import COMPANY, PRICE_LIST, seed_demo
+from miyano_portal.setup.seed_demo import COMPANY, seed_demo
 from miyano_portal.tests import don_mua_le_cu
 from miyano_portal.tests.fixtures_hop_dong import hop_dong_hieu_luc_dau_tien
 
@@ -397,7 +397,9 @@ class TestDatHangBanLe(FrappeTestCase):
         self.assertEqual(float(bg.items[0].rate), 0.0)
         self.assertFalse(bg.items[0].blanket_order)
 
-        # Ca thứ hai: mặt hàng CÓ giá trong price list của khách nhưng
+        # (Giá đặt ở bảng `PL_BAN_LE`, không phải bảng riêng của khách: từ spec
+        # 2026-10-09, mã có giá trong bảng của chính khách là vào đơn luôn.)
+        # Ca thứ hai: mặt hàng CÓ giá trong một price list khác nhưng
         # KHÔNG nằm trong Blanket Order Item của hợp đồng. Ca này chịu tải
         # NẶNG hơn ca 1 sau Task 4: nó chứng minh `rate = 0` đến từ "ngoài
         # hợp đồng", KHÔNG phải từ "tình cờ không tra được giá" — chính là
@@ -415,9 +417,9 @@ class TestDatHangBanLe(FrappeTestCase):
             if kho:
                 doc.append("item_defaults", {"company": COMPANY, "default_warehouse": kho})
             doc.insert(ignore_permissions=True)
-        if not frappe.db.exists("Item Price", {"item_code": ngoai, "price_list": PRICE_LIST, "selling": 1}):
+        if not frappe.db.exists("Item Price", {"item_code": ngoai, "price_list": PL_BAN_LE, "selling": 1}):
             frappe.get_doc({
-                "doctype": "Item Price", "item_code": ngoai, "price_list": PRICE_LIST,
+                "doctype": "Item Price", "item_code": ngoai, "price_list": PL_BAN_LE,
                 "uom": "Cái", "selling": 1, "price_list_rate": 15000, "currency": "VND",
             }).insert(ignore_permissions=True)
 

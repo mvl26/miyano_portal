@@ -13,6 +13,8 @@ from dateutil.relativedelta import relativedelta
 from frappe import _
 from frappe.utils import add_months, cint, flt, formatdate, getdate, now_datetime
 
+from miyano_portal.tuong_thich import ton_theo_lo
+
 TOI_DA_THANG = 60
 
 
@@ -85,11 +87,9 @@ def kiem_ton_cho_dong(item_code, warehouse, stock_qty, san):
 	Trả `dat`, `hsd_tot_nhat` (HSD lớn nhất trong các lô còn tồn > 0), `ton_dat`
 	(tổng tồn các lô đạt sàn).
 	"""
-	from erpnext.stock.doctype.batch.batch import get_batch_qty
-
 	lo_ton = []
 	if item_code and warehouse:
-		lo_ton = [b for b in (get_batch_qty(item_code=item_code, warehouse=warehouse) or []) if flt(b.get("qty")) > 0]
+		lo_ton = [b for b in ton_theo_lo(item_code, warehouse) if flt(b.get("qty")) > 0]
 	han = {}
 	if lo_ton:
 		han = dict(
@@ -415,12 +415,10 @@ def _lo_dat_con_lai(doc, d, san):
 	"""Lô đạt sàn của mặt hàng ở kho của dòng, kèm tồn còn lại sau khi trừ phần MỌI dòng
 	khác trên cùng phiếu đang giữ (cùng mặt hàng, kho, lô). Sắp HSD tăng dần, rồi mã lô.
 	"""
-	from erpnext.stock.doctype.batch.batch import get_batch_qty
-
 	if not d.get("item_code") or not d.get("warehouse"):
 		return []
 	ton = {}
-	for b in get_batch_qty(item_code=d.item_code, warehouse=d.warehouse) or []:
+	for b in ton_theo_lo(d.item_code, d.warehouse):
 		if b.get("batch_no"):
 			ton[b.get("batch_no")] = ton.get(b.get("batch_no"), 0.0) + flt(b.get("qty"))
 	if not ton:

@@ -36,6 +36,7 @@ ra để chống. Test file này vì thế test `voucher_item_readable`/
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from miyano_portal.kho import permissions
 from miyano_portal.kho.voucher_item import VoucherItemBase
 
@@ -51,13 +52,13 @@ class TestCachLyThietBi(FrappeTestCase):
 
 		frappe.get_doc({
 			"doctype": "Customer", "customer_name": KHACH_A,
-			"customer_type": "Company", "customer_group": "All Customer Groups",
+			"customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
 			"territory": "All Territories",
 			"custom_ma_ngan": "ZZT4A", "custom_cho_phep_mua_le": 1,
 		}).insert(ignore_permissions=True)
 		frappe.get_doc({
 			"doctype": "Customer", "customer_name": KHACH_B,
-			"customer_type": "Company", "customer_group": "All Customer Groups",
+			"customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
 			"territory": "All Territories",
 			"custom_ma_ngan": "ZZT4B", "custom_cho_phep_mua_le": 1,
 		}).insert(ignore_permissions=True)

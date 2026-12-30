@@ -287,8 +287,9 @@ export async function login(usr, pwd) {
 }
 
 export async function logout() {
+  // Frappe v16 chỉ nhận POST cho logout.
   await fetch('/api/method/logout', {
-    method: 'GET',
+    method: 'POST',
     headers: { 'X-Frappe-CSRF-Token': csrfToken() },
   })
 }

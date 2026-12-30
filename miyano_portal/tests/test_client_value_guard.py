@@ -19,15 +19,25 @@ gọi wrapper, đúng khuôn `test_client_guard.py`.
 """
 
 import frappe
+import frappe.client
 from frappe.tests.utils import FrappeTestCase
 
 from miyano_portal.search_guard import (
     client_get_value,
     client_has_permission,
     client_validate_link,
+    client_validate_link_and_fetch,
 )
 from miyano_portal.setup.seed_demo import seed_demo
 from miyano_portal.tests.test_search_guard import BVBM, KHAC, USER_BVBM, USER_SALES, _draft_so
+
+# v16 bỏ `frappe.client.validate_link`, thay bằng `validate_link_and_fetch` (v15 chưa có).
+V16 = hasattr(frappe.client, "validate_link_and_fetch")
+
+
+def _validate_link(doctype, docname):
+    ham = client_validate_link_and_fetch if V16 else client_validate_link
+    return ham(doctype, docname)
 
 
 class TestClientValueGuard(FrappeTestCase):
@@ -70,7 +80,7 @@ class TestClientValueGuard(FrappeTestCase):
     def test_validate_link_chan_dong_hang_khach_khac(self):
         frappe.set_user(USER_BVBM)
         with self.assertRaises(frappe.PermissionError):
-            client_validate_link("Sales Order Item", self.dong_khac)
+            _validate_link("Sales Order Item", self.dong_khac)
 
     def test_has_permission_tra_false_cho_dong_khach_khac(self):
         """Oracle phải trả câu trả lời ĐÚNG, không ném — hợp đồng của endpoint
@@ -95,8 +105,26 @@ class TestClientValueGuard(FrappeTestCase):
     def test_validate_link_doctype_cha_van_chay(self):
         frappe.set_user(USER_BVBM)
         self.assertEqual(
-            client_validate_link("Sales Order", self.so_minh).get("name"), self.so_minh
+            _validate_link("Sales Order", self.so_minh).get("name"), self.so_minh
         )
+
+    def test_validate_link_and_fetch_khong_lo_don_khach_khac(self):
+        """Hàm gốc v16 nhận `ignore_user_permissions` và `query` từ client."""
+        if not V16:
+            self.skipTest("chỉ có trên v16")
+        frappe.set_user(USER_BVBM)
+        self.assertEqual(
+            client_validate_link_and_fetch(
+                "Sales Order", self.so_khac, fields_to_fetch=["grand_total"],
+                ignore_user_permissions=1, reference_doctype="Sales Invoice",
+                link_fieldname="customer",
+            ),
+            {},
+        )
+
+    def test_validate_link_and_fetch_kho_tra_rong(self):
+        frappe.set_user(USER_BVBM)
+        self.assertEqual(client_validate_link_and_fetch("Customer Warehouse", "KHO-BAT-KY"), {})
 
     # ---------- không chặn nhầm Desk ----------
     def test_desk_user_van_dung_duoc_ca_ba_ham(self):
@@ -115,8 +143,8 @@ class TestClientValueGuard(FrappeTestCase):
             {"parent": self.so_khac},
         )
         self.assertEqual(
-            client_validate_link("Sales Order Item", self.dong_khac).get("name"),
-            self.dong_khac,
+            _validate_link("Sales Order", self.so_khac).get("name"),
+            self.so_khac,
         )
         self.assertTrue(
             client_has_permission("Sales Order Item", self.dong_khac, "read").get(
@@ -130,6 +158,10 @@ class TestClientValueGuard(FrappeTestCase):
         for goc, dich in (
             ("frappe.client.get_value", "miyano_portal.search_guard.client_get_value"),
             ("frappe.client.validate_link", "miyano_portal.search_guard.client_validate_link"),
+            (
+                "frappe.client.validate_link_and_fetch",
+                "miyano_portal.search_guard.client_validate_link_and_fetch",
+            ),
             ("frappe.client.has_permission", "miyano_portal.search_guard.client_has_permission"),
         ):
             with self.subTest(goc=goc):
@@ -141,6 +173,10 @@ class TestClientValueGuard(FrappeTestCase):
         for goc, dich in (
             ("frappe.client.get_value", "miyano_portal.search_guard.client_get_value"),
             ("frappe.client.validate_link", "miyano_portal.search_guard.client_validate_link"),
+            (
+                "frappe.client.validate_link_and_fetch",
+                "miyano_portal.search_guard.client_validate_link_and_fetch",
+            ),
             ("frappe.client.has_permission", "miyano_portal.search_guard.client_has_permission"),
         ):
             with self.subTest(goc=goc):

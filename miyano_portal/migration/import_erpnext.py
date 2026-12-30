@@ -36,6 +36,8 @@ import json
 from contextlib import contextmanager
 
 import frappe
+
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from frappe.utils import flt, random_string
 
 STANDARD_SELLING_PRICE_LIST = "Standard Selling"
@@ -227,7 +229,7 @@ def _ensure_customer(customer: dict) -> bool:
             "doctype": "Customer",
             "customer_name": customer_name,
             "customer_type": "Company",
-            "customer_group": "All Customer Groups",
+            "customer_group": nhom_khach_mac_dinh(),
             "territory": "All Territories",
             "tax_id": customer.get("tax_code"),
         }

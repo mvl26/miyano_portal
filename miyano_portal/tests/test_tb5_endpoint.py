@@ -17,6 +17,7 @@ import re
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from miyano_portal.api import kho as kho_api
 from miyano_portal.kho import dong_phieu
 from miyano_portal.kho import thiet_bi as thiet_bi_mod
@@ -40,13 +41,13 @@ class _NenThietBi(FrappeTestCase):
 
 		frappe.get_doc({
 			"doctype": "Customer", "customer_name": KHACH,
-			"customer_type": "Company", "customer_group": "All Customer Groups",
+			"customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
 			"territory": "All Territories",
 			"custom_ma_ngan": "ZZT5", "custom_cho_phep_mua_le": 1,
 		}).insert(ignore_permissions=True)
 		frappe.get_doc({
 			"doctype": "Customer", "customer_name": KHACH_KHAC,
-			"customer_type": "Company", "customer_group": "All Customer Groups",
+			"customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
 			"territory": "All Territories",
 			"custom_ma_ngan": "ZZT5K", "custom_cho_phep_mua_le": 1,
 		}).insert(ignore_permissions=True)

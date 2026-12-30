@@ -439,7 +439,7 @@ class TestLoHetHan(_CoSo):
 		lo = self._lo(item, frappe.utils.add_days(frappe.utils.today(), 90))
 		self._nap(item, 5, lo=lo)
 		with unittest.mock.patch(
-			"erpnext.stock.doctype.batch.batch.get_batch_qty", return_value=[]
+			"miyano_portal.doi_sanh_ton.ton_theo_lo", return_value=[]
 		):
 			d = self._dong_dau(self._don([(item, 5)], submit=False))
 		self.assertEqual(d["ton_kha_dung"], 5)
@@ -980,7 +980,7 @@ class TestTaoMrBoSung(_CoSo):
 		"""Endpoint GHI dữ liệu. Frappe tình cờ rollback mọi GET, nhưng đó
 		không phải thứ nên đứng ra bảo vệ một endpoint tạo chứng từ."""
 		self.assertEqual(
-			frappe.allowed_http_methods_for_whitelisted_func[dst.tao_mr_phan_thieu],
+			list(frappe.allowed_http_methods_for_whitelisted_func[dst.tao_mr_phan_thieu]),
 			["POST"],
 		)
 

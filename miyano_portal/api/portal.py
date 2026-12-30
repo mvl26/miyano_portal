@@ -43,6 +43,8 @@ from miyano_portal.portal_kiem_hang import (
     dong_tu_delivery_note,
 )
 from miyano_portal.portal_thong_bao import bao_yeu_cau_ho_tro_hddt
+from miyano_portal import tuong_thich
+from miyano_portal.tuong_thich import dem, dem_khong_trung
 
 # `_customer_addresses`, `_insert_so_idempotent` đã chuyển sang `dat_hang.py` (lõi đặt hàng, xem module đó). Import lại ở
 # đây vì chỗ khác trong file này vẫn dùng trực tiếp: `portal_me()` gọi
@@ -258,9 +260,7 @@ def portal_catalog_gop(
         # ĐÚNG bộ filters/or_filters của truy vấn trang dưới, nếu không
         # `tong` sẽ lặng lẽ bỏ qua điều kiện tìm kiếm khi `tu_khoa` có giá
         # trị.
-        return frappe.get_all(
-            "Item", filters=dk, or_filters=or_filters, fields=["count(name) as tong"],
-        )[0].tong
+        return dem("Item", theo_quyen=False, filters=dk, or_filters=or_filters)
 
     def _trang(dk, bat_dau, so_dong):
         return frappe.get_all(
@@ -892,10 +892,7 @@ def portal_order_history(limit=20, start=0, trang_thai=None) -> dict:
     # (`pham_vi_don() == {}`) không bị lọc thêm gì ở đây.
     filters = filters + _pham_vi_filters()
 
-    tong = frappe.get_list(
-        "Sales Order", filters=filters, or_filters=or_filters,
-        fields=["count(name) as tong"],
-    )[0].tong
+    tong = dem("Sales Order", theo_quyen=True, filters=filters, or_filters=or_filters)
     rows = frappe.get_list(
         "Sales Order",
         filters=filters, or_filters=or_filters,
@@ -1703,10 +1700,7 @@ def _bao_gia_pdf_quotation(ten) -> None:
 def _dem_don_theo_trang_thai(trang_thai: str) -> int:
     filters, or_filters = _dieu_kien_loc_trang_thai_don(trang_thai)
     filters = filters + _pham_vi_filters()
-    return frappe.get_list(
-        "Sales Order", filters=filters, or_filters=or_filters,
-        fields=["count(name) as n"],
-    )[0].n
+    return dem("Sales Order", theo_quyen=True, filters=filters, or_filters=or_filters)
 
 
 @frappe.whitelist()
@@ -1732,12 +1726,11 @@ def portal_dashboard_kpi() -> dict:
     return {
         "don_cho_xac_nhan": _dem_don_theo_trang_thai("Chờ xác nhận"),
         "don_dang_giao": _dem_don_theo_trang_thai("Đang giao"),
-        "hoa_don_chua_thanh_toan": frappe.get_list(
+        "hoa_don_chua_thanh_toan": dem_khong_trung(
             "Sales Invoice",
             filters=[["outstanding_amount", ">", 0]]
             + _loc_qua_don_cha("Sales Invoice Item", "sales_order"),
-            fields=["count(distinct `tabSales Invoice`.name) as n"],
-        )[0].n,
+        ),
         # Spec 2026-10-12 §6.4 — thẻ "Báo giá chờ đồng ý" trỏ sang tab báo
         # giá nên chỉ đếm Quotation.
         "bao_gia_cho_dong_y": portal_bao_gia_dem()["cho_dong_y"],
@@ -2331,13 +2324,8 @@ def portal_invoices(limit=20, start=0, ten=None) -> dict:
     # danh sách chi tiết đã lọc đúng.
     pham_vi_hd = _loc_qua_don_cha("Sales Invoice Item", "sales_order")
 
-    tong = frappe.get_list(
-        "Sales Invoice", filters=loc_ten + pham_vi_hd,
-        # `count(distinct name)`, KHÔNG `distinct=True` + `count(name)`: một
-        # hoá đơn khớp NHIỀU dòng của cùng một đơn (nhiều mặt hàng) sẽ bị
-        # phép nối bảng dòng ở `_loc_qua_don_cha` đếm lặp nếu chỉ đếm `name`.
-        fields=["count(distinct `tabSales Invoice`.name) as tong"],
-    )[0].tong
+    # Không trùng: một hoá đơn khớp nhiều dòng ở `_loc_qua_don_cha` vẫn chỉ đếm một lần.
+    tong = dem_khong_trung("Sales Invoice", filters=loc_ten + pham_vi_hd)
 
     hom_nay = frappe.utils.nowdate()
     qua_han_thanh_toan = 0.0
@@ -2959,7 +2947,6 @@ def portal_document_download(doctype, name) -> None:
         da_phat, canh_bao = _tra_ban_scan_da_ky(doc)
         if da_phat:
             return
-    from frappe.utils.pdf import get_pdf
     from frappe.www.printview import get_html_and_style
     # Each doctype renders through its installed bilingual Miyano print
     # format (see setup/install_print_formats.py).
@@ -2985,15 +2972,36 @@ def portal_document_download(doctype, name) -> None:
         "Delivery Note": "Miyano - Phiếu xuất kho (02-VT)",
         "Sales Invoice": "Miyano - Hoá đơn",
     }
-    print_format = PRINT_FORMATS.get(doctype)
+    print_format = _mau_in_dang_dung(doctype, PRINT_FORMATS.get(doctype))
     html = get_html_and_style(
         doc=doc.as_json(), print_format=print_format, no_letterhead=0
     )["html"]
     if canh_bao:
         html = _dan_canh_bao(html, canh_bao)
     frappe.local.response.filename = f"{name}.pdf"
-    frappe.local.response.filecontent = get_pdf(html)
+    frappe.local.response.filecontent = tuong_thich.html_thanh_pdf(html)
     frappe.local.response.type = "pdf"
+
+
+# Mẫu phiếu giao kiêm biên bản bàn giao (có ô ký hai bên) mà `miyano_erp` gieo và đang bật.
+MAU_PHIEU_GIAO_DU_PHONG = "Miyano - Phiếu xuất kho kiêm BBBG (V4)"
+
+
+def _mau_in_dang_dung(doctype: str, ten: str | None) -> str | None:
+    """`ten`, trừ khi mẫu đó đã bị TẮT trên site (Frappe từ chối in, khách nhận lỗi).
+
+    Khi đó dùng mẫu in mặc định của doctype, tức đúng tờ nhân viên đang in ra; mặc định cũng bị tắt thì dùng
+    mẫu dự phòng. `miyano_erp` tắt mẫu 02-VT và đặt bản V4 làm mặc định cho phiếu giao.
+    """
+    if not ten or not frappe.db.get_value("Print Format", ten, "disabled"):
+        return ten
+    ung_vien = [frappe.get_meta(doctype).default_print_format]
+    if doctype == "Delivery Note":
+        ung_vien.append(MAU_PHIEU_GIAO_DU_PHONG)
+    for mau in ung_vien:
+        if mau and frappe.db.exists("Print Format", {"name": mau, "doc_type": doctype, "disabled": 0}):
+            return mau
+    return ten
 
 
 # Đuôi file được phép phát ra cho khách. Đuôi lấy từ TÊN FILE, mà tên file là

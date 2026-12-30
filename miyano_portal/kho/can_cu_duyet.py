@@ -109,12 +109,13 @@ def _adu_theo_vat_tu(kho: str, ten_vat_tu: list) -> dict:
     if not ten_vat_tu:
         return {}
     tu_ngay = frappe.utils.add_days(frappe.utils.nowdate(), -SO_NGAY_ADU)
-    dong = frappe.get_all(
-        "Customer Stock Ledger Entry",
-        filters={"kho": kho, "vat_tu": ["in", ten_vat_tu],
-                 "so_luong": ["<", 0], "ngay": [">=", tu_ngay]},
-        fields=["vat_tu", "sum(so_luong) as tong"],
-        group_by="vat_tu",
+    dong = frappe.db.sql(
+        """select vat_tu, sum(so_luong) as tong
+           from `tabCustomer Stock Ledger Entry`
+           where kho=%(kho)s and vat_tu in %(vat_tu)s and so_luong < 0 and ngay >= %(tu_ngay)s
+           group by vat_tu""",
+        {"kho": kho, "vat_tu": tuple(ten_vat_tu), "tu_ngay": tu_ngay},
+        as_dict=True,
     )
     return {
         d.vat_tu: abs(float(d.tong or 0)) / SO_NGAY_ADU

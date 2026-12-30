@@ -75,6 +75,11 @@ class TestBangGiaKhach(FrappeTestCase):
 	def test_bo_qua_dong_gia_theo_don_vi_khac_don_vi_goc(self):
 		if not frappe.db.exists("UOM", "_TEST DX THUNG"):
 			frappe.get_doc({"doctype": "UOM", "uom_name": "_TEST DX THUNG"}).insert()
+		# v16 không nhận dòng giá theo đơn vị mà mặt hàng chưa khai quy đổi.
+		mat_hang = frappe.get_doc("Item", self.item)
+		if not any(d.uom == "_TEST DX THUNG" for d in mat_hang.uoms):
+			mat_hang.append("uoms", {"uom": "_TEST DX THUNG", "conversion_factor": 10})
+			mat_hang.save()
 		_gia(self.item, BANG_A, 900000, uom="_TEST DX THUNG")
 		self.assertIsNone(bg.gia_bang_gia(self.kh_a, self.item))
 

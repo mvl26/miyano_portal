@@ -13,6 +13,7 @@ from frappe.tests.utils import FrappeTestCase
 
 from erpnext.stock.doctype.stock_entry.stock_entry_utils import make_stock_entry
 
+from miyano_portal.tests.lo_ghep import tao_lo_ghep
 from miyano_portal.kho import delivery_hook, ledger
 from miyano_portal.setup.seed_kho_demo import seed_kho_demo
 
@@ -32,10 +33,18 @@ LOT_A = "LOTTEST-DNHOOK-A"
 LOT_B = "LOTTEST-DNHOOK-B"
 # Lô CÓ THẬT nhưng chưa khai hạn dùng — không phải lô không tồn tại.
 LOT_CHUA_KHAI_HAN = "LOTTEST-DNHOOK-CHUAHAN"
-HAN_A = "2027-03-31"
-HAN_B = "2026-11-30"
+# Tính theo hôm nay: v16 từ chối nhập, xuất lô đã hết hạn nên ngày cố định sẽ hỏng khi tới hạn.
+HAN_A = frappe.utils.add_days(frappe.utils.nowdate(), 240)
+HAN_B = frappe.utils.add_days(frappe.utils.nowdate(), 120)
 
 LOAI = "Từ đơn hàng Miyano"
+
+
+def _khai_don_vi(ma_hang, dvt, he_so=1):
+	mat_hang = frappe.get_doc("Item", ma_hang)
+	if not any(d.uom == dvt for d in mat_hang.uoms):
+		mat_hang.append("uoms", {"uom": dvt, "conversion_factor": he_so})
+		mat_hang.save(ignore_permissions=True)
 
 
 class TestDeliveryNoteHook(FrappeTestCase):
@@ -56,6 +65,9 @@ class TestDeliveryNoteHook(FrappeTestCase):
 		frappe.db.delete(
 			"Customer Warehouse Item", {"kho": self.kho_bm, "item_code": ITEM_MOI}
 		)
+		# v16 không cho giao bằng đơn vị mà mặt hàng chưa khai quy đổi.
+		_khai_don_vi(ITEM, "Cái")
+		_khai_don_vi(ITEM_MOI, "Thùng")
 		self._nap_ton(ITEM, 500)
 		self._nap_ton(ITEM_2, 500)
 		self._nap_ton(ITEM_MOI, 500)
@@ -937,13 +949,7 @@ class TestDeliveryNoteHook(FrappeTestCase):
 
 	# ------------------------------------------------------------------ tiện ích
 	def _bundle(self, batches, qty):
-		from erpnext.stock.doctype.serial_and_batch_bundle.test_serial_and_batch_bundle import (
-			make_serial_batch_bundle,
-		)
-
-		return make_serial_batch_bundle({
-			"item_code": ITEM_LO, "warehouse": KHO_MYN, "qty": qty,
-			"batches": frappe._dict(batches), "voucher_type": "Delivery Note",
-			"posting_date": frappe.utils.today(), "posting_time": frappe.utils.nowtime(),
-			"type_of_transaction": "Outward", "company": COMPANY, "do_not_submit": True,
-		}).name
+		return tao_lo_ghep(
+			item_code=ITEM_LO, warehouse=KHO_MYN, company=COMPANY, batches=batches, qty=qty,
+			posting_date=frappe.utils.today(), posting_time=frappe.utils.nowtime(),
+		).name

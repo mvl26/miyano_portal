@@ -38,6 +38,8 @@ from miyano_portal.kho import voucher
 from miyano_portal.kho import vat_tu as vat_tu_mod
 from miyano_portal.portal_context import get_portal_customer, get_portal_kho
 from miyano_portal.setup.install_kho_print_formats import DEFAULT_NHAP, DEFAULT_XUAT
+from miyano_portal import tuong_thich
+from miyano_portal.tuong_thich import dem
 
 # Loại báo cáo hợp lệ cho kho_bao_cao_excel — danh sách trắng, giống hệt
 # khuôn _LOAI_TO_DOCTYPE ở trên: tham số `loai` do client gửi không bao giờ
@@ -810,9 +812,7 @@ def kho_phieu_list(loai: str, limit=20, start=0, thieu_chung_tu=None, khoa_phong
 	# `frappe.db.count` KHÔNG nhận `or_filters` (không dùng ở đây, nhưng giữ
 	# đúng khuôn `get_all(...count(name)...)` đã trả giá ở portal_catalog_
 	# ban_le) — đếm bằng ĐÚNG bộ `filters` của truy vấn trang dưới.
-	tong = frappe.get_all(
-		doctype, filters=filters, fields=["count(name) as tong"],
-	)[0].tong
+	tong = dem(doctype, theo_quyen=False, filters=filters)
 	rows = frappe.get_all(
 		doctype,
 		filters=filters,
@@ -1266,9 +1266,8 @@ def kho_phieu_pdf(doctype: str, name: str) -> None:
 	kho = get_portal_kho()
 	_phieu_cua_kho(doctype, name, kho)
 	html = _render_phieu_html(doctype, name, kho)
-	from frappe.utils.pdf import get_pdf
 	frappe.local.response.filename = f"{name}.pdf"
-	frappe.local.response.filecontent = get_pdf(html)
+	frappe.local.response.filecontent = tuong_thich.html_thanh_pdf(html)
 	frappe.local.response.type = "pdf"
 
 

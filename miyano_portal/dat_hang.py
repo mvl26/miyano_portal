@@ -18,6 +18,7 @@ from frappe.model.naming import validate_name
 from frappe.utils import flt
 
 from miyano_portal import bang_gia_khach
+from miyano_portal.doc_hang import cho_doc_hang
 from miyano_portal.portal_dat_hang import (
     kiem_boi_so,
     kiem_ngay_giao,
@@ -133,7 +134,8 @@ def _insert_so_idempotent(so, request_id) -> dict:
     """
     so.flags.ignore_permissions = True
     try:
-        so.insert(ignore_permissions=True)
+        with cho_doc_hang():
+            so.insert(ignore_permissions=True)
     except frappe.UniqueValidationError:
         # Đua: một tiến trình khác vừa ghi xong cùng mã yêu cầu, giữa lúc ta
         # kiểm ở đầu hàm và lúc ta ghi. Ràng buộc `unique` của CSDL mới là

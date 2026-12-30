@@ -39,6 +39,10 @@ def gan_mau_in_mac_dinh() -> dict:
 		if not frappe.db.exists("Print Format", mau):
 			bo_qua.append((doctype, mau, "mẫu chưa tồn tại"))
 			continue
+		if frappe.db.get_value("Print Format", mau, "disabled"):
+			# Site đã tắt mẫu này để dùng mẫu khác: gán vào là hỏng nút In của nhân viên.
+			bo_qua.append((doctype, mau, "mẫu đã bị tắt"))
+			continue
 		frappe.make_property_setter({
 			"doctype": doctype,
 			"doctype_or_field": "DocType",

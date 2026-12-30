@@ -15,7 +15,8 @@ def _dam_bao_user_sales_manager() -> str:
     — `frappe/permissions.py:506-507` cấp Administrator MỌI role vô điều
     kiện, nên nhánh `"Sales Manager" in frappe.get_roles()` luôn qua được dù
     KHÔNG tài khoản thật nào trên site giữ role đó. Tự dựng (không phụ thuộc
-    site có sẵn user nào) một System User CHỈ mang role `Sales Manager`,
+    site có sẵn user nào) một System User mang role `Sales Manager`
+    (kèm `Stock User`: ERPNext v16 đòi quyền đọc Item khi lưu đơn, mà Sales Manager không có),
     idempotent — cùng khuôn `_ensure_portal_user` của seed_demo.py."""
     email = SALES_MANAGER_USER
     if not frappe.db.exists("User", email):
@@ -27,18 +28,20 @@ def _dam_bao_user_sales_manager() -> str:
             "user_type": "System User",
         })
         user.append("roles", {"role": "Sales Manager"})
+        user.append("roles", {"role": "Stock User"})
         user.insert(ignore_permissions=True)
     else:
         user = frappe.get_doc("User", email)
     vai = {r.role for r in user.roles}
-    if "Sales Manager" not in vai:
-        user.append("roles", {"role": "Sales Manager"})
+    if not {"Sales Manager", "Stock User"} <= vai:
+        for r in {"Sales Manager", "Stock User"} - vai:
+            user.append("roles", {"role": r})
         user.save(ignore_permissions=True)
     # Không được mang thêm role rộng hơn (System Manager, v.v.) làm nhánh
     # thử tình cờ qua được vì lý do khác, không phải vì "Sales Manager".
-    thua = [r.role for r in user.roles if r.role not in ("Sales Manager", "All")]
+    thua = [r.role for r in user.roles if r.role not in ("Sales Manager", "Stock User", "All")]
     if thua:
-        user.roles = [r for r in user.roles if r.role in ("Sales Manager", "All")]
+        user.roles = [r for r in user.roles if r.role in ("Sales Manager", "Stock User", "All")]
         user.save(ignore_permissions=True)
     return email
 

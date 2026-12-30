@@ -129,7 +129,21 @@ def _build_content_and_shortcuts():
 		content.append(_block(f"sc-doctype-{idx}", "shortcut", {"shortcut_name": label, "col": 4}))
 		shortcuts.append({"type": "DocType", "label": label, "link_to": doctype})
 
-	return content, shortcuts
+	return _bo_shortcut_chua_co_dich(content, shortcuts)
+
+
+def _bo_shortcut_chua_co_dich(content: list, shortcuts: list) -> tuple[list, list]:
+	"""Bỏ shortcut trỏ tới Report/Page/DocType chưa có trên site.
+
+	Trên site mới, `after_install` chạy lại lần lượt mọi patch: patch v1_2 dựng workspace này trước khi patch
+	v1_4 tạo báo cáo "Đơn chậm xử lý", và Workspace không lưu được khi còn một link gãy. Các patch dựng lại
+	workspace về sau (cuối cùng là v1_42) sẽ thêm đủ, vì lúc đó đích đã có.
+	"""
+	thieu = {sc["label"] for sc in shortcuts if not frappe.db.exists(sc["type"], sc["link_to"])}
+	return (
+		[b for b in content if b["data"].get("shortcut_name") not in thieu],
+		[sc for sc in shortcuts if sc["label"] not in thieu],
+	)
 
 
 def install_kho_workspace():

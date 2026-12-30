@@ -1,13 +1,13 @@
 """Adapter — khối HĐĐT hiển thị trên cổng khách hàng (E7, chỉ đọc).
 
-`Fast EInvoice Document` (110 trường, `apps/erpnext/erpnext/einvoice/`) là
+`Fast EInvoice Document` (110 trường, `apps/miyano_erp/miyano_erp/miyano_einvoice/`) là
 doctype của MODULE KHÁC (team Dev). File này là NƠI DUY NHẤT ánh xạ tên
 trường thật của module đó sang dữ liệu cổng hiển thị — đổi mapping chỉ sửa ở
 đây, không rải tên trường khắp `api/portal.py`/frontend (PRD E7 DoD).
 
 Bản đồ dữ liệu ĐÃ KIỂM lại bằng cách đọc trực tiếp
-`erpnext/einvoice/doctype/fast_einvoice_document/fast_einvoice_document.json`
-và `erpnext/einvoice/*.py` — KHÔNG theo mù bảng "tên tạm" trong PRD/BA (các
+`miyano_erp/miyano_einvoice/doctype/fast_einvoice_document/fast_einvoice_document.json`
+và `miyano_erp/miyano_einvoice/*.py` — KHÔNG theo mù bảng "tên tạm" trong PRD/BA (các
 trường `einvoice_*` trên `Sales Invoice` mà BA giả định KHÔNG TỒN TẠI). Các
 phát hiện quan trọng nhất, lệch với brief gốc — chi tiết đầy đủ + hệ quả cho
 team HĐĐT ở `docs/HDDT-ban-giao-team-module.md`:
@@ -16,7 +16,7 @@ team HĐĐT ở `docs/HDDT-ban-giao-team-module.md`:
    create_from_delivery_note` — luồng tạo bản ghi HĐĐT GỐC — chỉ gán
    `fei.delivery_note`, không bao giờ gán `fei.sales_invoice`. `resolve_all()`
    dưới đây bắc cầu qua `Sales Invoice Item.delivery_note` -> `FEI.
-   delivery_note`, đúng docstring `erpnext/einvoice/lookup.py`.
+   delivery_note`, đúng docstring `miyano_erp/miyano_einvoice/lookup.py`.
    Từ HĐĐT bản 3.0 (erpnext 0f08cd32) thì NGƯỢC LẠI: bản ghi mới lập từ
    Sales Invoice (`create_from_sales_invoice`), mang `sales_invoice` và để
    trống `delivery_note`. `resolve_all()` gộp cả hai tầng nên đọc được cả
@@ -80,7 +80,7 @@ import frappe
 
 FEI = "Fast EInvoice Document"
 
-# 14 mã trạng thái thật (erpnext/einvoice/constants.py) -> nhóm hiển thị cho
+# 14 mã trạng thái thật (miyano_erp/miyano_einvoice/constants.py) -> nhóm hiển thị cho
 # khách + nhãn tiếng Việt + class badge. KHÔNG BAO GIỜ phơi mã số thô
 # ("06 - Đã phát hành") ra JSON trả về cổng — chỉ nhóm + nhãn đã dịch.
 _STATUS_META = {

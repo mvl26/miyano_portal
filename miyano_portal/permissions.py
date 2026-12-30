@@ -378,7 +378,7 @@ def bao_gia_khong_qua_trang_web(doc, ptype=None, user=None, verbose=False):
 
 def einvoice_query(user=None):
     """E7 — `Fast EInvoice Document` là doctype của MODULE KHÁC (team Dev,
-    `apps/erpnext/erpnext/einvoice/`), mảng `permissions` của nó chỉ còn
+    `apps/miyano_erp/miyano_erp/miyano_einvoice/`), mảng `permissions` của nó chỉ còn
     `System Manager` (đã kiểm JSON + thực nghiệm
     `frappe.has_permission(..., user=<khách>)` trả `False`) — role `Customer`
     KHÔNG có DocPerm nào trên đây, y hệt tám doctype kho ở

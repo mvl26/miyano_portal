@@ -21,9 +21,9 @@ from unittest.mock import patch
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from erpnext.einvoice.fast_client import FastClient
-from erpnext.einvoice.tests.test_fast_client import FakeTransport, checkkey_ok, configure, envelope
-from erpnext.einvoice.tests.test_fixtures import make_delivery_note, minimal_pdf_bytes
+from miyano_erp.miyano_einvoice.fast_client import FastClient
+from miyano_erp.miyano_einvoice.tests.test_fast_client import FakeTransport, checkkey_ok, configure, envelope
+from miyano_erp.miyano_einvoice.tests.test_fixtures import make_delivery_note, minimal_pdf_bytes
 
 from miyano_portal import hddt_tu_dong
 
@@ -237,7 +237,7 @@ class TestLoiTungPhieuKhongKeoTheoNhau(_TuDongFixture):
     def test_mot_phieu_hong_phieu_con_lai_van_chay(self):
         """Phiếu 1 đã có chứng từ HĐĐT sống → bỏ qua. Phiếu 2 vẫn phải ra
         chứng từ. Bọc lỗi phải nằm TRONG vòng lặp, không bọc cả vòng."""
-        from erpnext.einvoice.builder import create_from_delivery_note
+        from miyano_erp.miyano_einvoice.builder import create_from_delivery_note
 
         dn1, dn2 = make_delivery_note(), make_delivery_note()
         create_from_delivery_note(dn1.name)          # dựng sẵn cho phiếu 1

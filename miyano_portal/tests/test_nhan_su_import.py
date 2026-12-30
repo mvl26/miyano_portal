@@ -27,6 +27,7 @@ from frappe.tests.utils import FrappeTestCase
 from frappe.utils.password import check_password, update_password
 from openpyxl import Workbook, load_workbook
 
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from miyano_portal.api import nhan_su as nhan_su_api
 from miyano_portal.api import portal as portal_api
 
@@ -148,7 +149,7 @@ class _NhanSuTestBase(FrappeTestCase):
 	def _tao_khach(self, ten, ma_ngan=None):
 		doc = frappe.get_doc({
 			"doctype": "Customer", "customer_name": ten, "customer_type": "Company",
-			"customer_group": "All Customer Groups", "territory": "All Territories",
+			"customer_group": nhom_khach_mac_dinh(), "territory": "All Territories",
 		})
 		doc.insert(ignore_permissions=True)
 		if ma_ngan:
@@ -1006,6 +1007,10 @@ class TestTepTaiLen(_NhanSuTestBase):
 		nhan_su_api.nhan_su_import_commit(CUST_A, f.file_url)
 
 		self.assertFalse(frappe.db.exists("File", f.name))
+		# v16 chỉ xoá tệp trên đĩa sau khi giao dịch được commit.
+		sau_commit = getattr(frappe.db, "after_commit", None)
+		if sau_commit:
+			sau_commit.run()
 		self.assertFalse(os.path.exists(duong_dan), "byte của tệp vẫn còn trên đĩa")
 
 	def test_tep_van_con_khi_ghi_that_bai(self):

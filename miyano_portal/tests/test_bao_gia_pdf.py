@@ -111,6 +111,9 @@ class TestBaoGiaPdf(NenBaoGia):
 
 	def test_chinh_khach_tai_duoc_bao_gia_da_gui(self):
 		bg = self._bao_gia_da_gui()
+		# v16 dựng PDF bằng Chrome theo khai báo của mẫu in; ép wkhtmltopdf để đi qua `get_pdf` như v15.
+		if frappe.get_meta("Print Format").has_field("pdf_generator"):
+			frappe.db.set_value("Print Format", "Miyano - Yêu cầu báo giá", "pdf_generator", "wkhtmltopdf")
 		with patch("frappe.utils.pdf.get_pdf", return_value=b"%PDF-fake"):
 			self._goi(self.ql_a, portal.portal_bao_gia_pdf, quotation=bg.name)
 		self.assertEqual(frappe.local.response.filecontent, b"%PDF-fake")

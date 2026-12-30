@@ -5,6 +5,8 @@ không báo cáo nào được đọc nó — test cuối file khẳng định �
 """
 
 import frappe
+
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from frappe.tests.utils import FrappeTestCase
 
 KHACH = "ZZTB2 Benh Vien"
@@ -17,7 +19,7 @@ class TestMayTrenPhieuXuat(FrappeTestCase):
 		self.addCleanup(self._don)
 		frappe.get_doc({
 			"doctype": "Customer", "customer_name": KHACH,
-			"customer_type": "Company", "customer_group": "All Customer Groups",
+			"customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
 			"territory": "All Territories",
 		}).insert(ignore_permissions=True)
 		self.kho = frappe.get_doc({
@@ -75,7 +77,7 @@ class TestMayTrenPhieuXuat(FrappeTestCase):
 		if not frappe.db.exists("Customer", "ZZTB2 Benh Vien Khac"):
 			frappe.get_doc({
 				"doctype": "Customer", "customer_name": "ZZTB2 Benh Vien Khac",
-				"customer_type": "Company", "customer_group": "All Customer Groups",
+				"customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
 				"territory": "All Territories",
 			}).insert(ignore_permissions=True)
 		return frappe.get_doc({
@@ -233,7 +235,7 @@ class TestMayTrenPhieuXuat(FrappeTestCase):
 		if not frappe.db.exists("Customer", "ZZTB2 Benh Vien Khac"):
 			frappe.get_doc({
 				"doctype": "Customer", "customer_name": "ZZTB2 Benh Vien Khac",
-				"customer_type": "Company", "customer_group": "All Customer Groups",
+				"customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
 				"territory": "All Territories",
 			}).insert(ignore_permissions=True)
 		kp_khac = frappe.get_doc({

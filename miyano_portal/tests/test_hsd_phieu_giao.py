@@ -4,7 +4,9 @@ from unittest.mock import patch
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
+from freezegun import freeze_time
 
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from miyano_portal import han_dung_khach
 from miyano_portal.han_dung_khach import (
 	chot_lo_truoc_validate,
@@ -13,6 +15,7 @@ from miyano_portal.han_dung_khach import (
 	han_toi_thieu_lo_xuat,
 	kiem_phieu_giao,
 )
+from miyano_portal.tests.lo_ghep import tao_lo_ghep
 from miyano_portal.tests.test_hsd_don import COMPANY, ITEM_KHONG_LO, KHACH, _tao_item
 
 ITEM_PG = "_Test HSD PG Co Lo"
@@ -44,11 +47,24 @@ def _nhap(item, kho, qty, ma_lo=None, han=None):
 	se.submit()
 
 
+# Các bài dưới đây dùng ngày cố định quanh tháng 10/2026. v16 từ chối nhập lô đã hết hạn so với HÔM NAY, nên
+# phải chạy với đồng hồ của thời điểm đó.
+_dong_ho = freeze_time("2026-10-20 09:00:00", tick=True)
+
+
+def setUpModule():
+	_dong_ho.start()
+
+
+def tearDownModule():
+	_dong_ho.stop()
+
+
 class TestHsdPhieuGiao(FrappeTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		from erpnext.warehouse_operations.tests.kho_thu import dam_bao_kho_khong_vi_tri
+		from miyano_erp.warehouse_operations.tests.kho_thu import dam_bao_kho_khong_vi_tri
 
 		frappe.set_user("Administrator")
 		cls.kho = dam_bao_kho_khong_vi_tri()
@@ -56,7 +72,7 @@ class TestHsdPhieuGiao(FrappeTestCase):
 		_tao_item(ITEM_KHONG_LO, 0)
 		if not frappe.db.exists("Customer", KHACH):
 			frappe.get_doc(
-				{"doctype": "Customer", "customer_name": KHACH, "customer_group": "All Customer Groups",
+				{"doctype": "Customer", "customer_name": KHACH, "customer_group": nhom_khach_mac_dinh(),
 				 "territory": "All Territories"}
 			).insert(ignore_permissions=True)
 		_nhap(ITEM_PG, cls.kho, 5, LO_A, "2027-01-30")
@@ -273,7 +289,7 @@ class TestHsdPhieuGiao(FrappeTestCase):
 		so = self._so(hsd=0)
 		# Phiếu chưa lưu, dòng trống: hai hook không gán lô, không hỏi tồn.
 		dn = self._dn(so, insert=False)
-		with patch("erpnext.stock.doctype.batch.batch.get_batch_qty") as goi_ton:
+		with patch("miyano_portal.han_dung_khach.ton_theo_lo") as goi_ton:
 			chot_lo_truoc_validate(dn)
 			kiem_phieu_giao(dn)
 		goi_ton.assert_not_called()
@@ -283,7 +299,7 @@ class TestHsdPhieuGiao(FrappeTestCase):
 		# hai hook để nguyên lựa chọn đó.
 		dn.insert(ignore_permissions=True)
 		self.assertEqual(dn.items[0].batch_no, LO_B)
-		with patch("erpnext.stock.doctype.batch.batch.get_batch_qty") as goi_ton:
+		with patch("miyano_portal.han_dung_khach.ton_theo_lo") as goi_ton:
 			chot_lo_truoc_validate(dn)
 			kiem_phieu_giao(dn)
 		goi_ton.assert_not_called()
@@ -307,24 +323,10 @@ class TestHsdPhieuGiao(FrappeTestCase):
 	# ---- vòng sửa 1 ----
 
 	def _bundle(self, dn, lo_sl):
-		from erpnext.stock.doctype.serial_and_batch_bundle.test_serial_and_batch_bundle import (
-			make_serial_batch_bundle,
-		)
-
-		return make_serial_batch_bundle(
-			{
-				"item_code": ITEM_PG,
-				"warehouse": self.kho,
-				"voucher_type": "Delivery Note",
-				"voucher_no": dn.name,
-				"posting_date": dn.posting_date,
-				"posting_time": dn.posting_time,
-				"qty": -sum(lo_sl.values()),
-				"batches": frappe._dict(lo_sl),
-				"type_of_transaction": "Outward",
-				"company": COMPANY,
-				"do_not_submit": True,
-			}
+		return tao_lo_ghep(
+			item_code=ITEM_PG, warehouse=self.kho, company=COMPANY, batches=lo_sl,
+			qty=-sum(lo_sl.values()), voucher_no=dn.name,
+			posting_date=dn.posting_date, posting_time=dn.posting_time,
 		)
 
 	def _dn_bundle(self, lo_sl):

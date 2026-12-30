@@ -10,6 +10,8 @@ Khách hàng cố định: `_TEST DX A` (Mã ngắn DXA) có khoa Huyết học 
 
 import frappe
 
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
+
 
 def dung_fixture(case):
 	"""Tạo (hoặc tái dùng) khách/khoa/vật tư thử nghiệm, dọn phiếu cũ trước.
@@ -104,7 +106,7 @@ def _customer(ten, ma_ngan):
 	if not frappe.db.exists("Customer", ten):
 		frappe.get_doc({
 			"doctype": "Customer", "customer_name": ten,
-			"customer_group": frappe.db.get_value("Customer Group", {}, "name"),
+			"customer_group": nhom_khach_mac_dinh(),
 			"territory": frappe.db.get_value("Territory", {}, "name"),
 		}).insert(ignore_permissions=True)
 	frappe.db.set_value("Customer", ten, "custom_ma_ngan", ma_ngan)

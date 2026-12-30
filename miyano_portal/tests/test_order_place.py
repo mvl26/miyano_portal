@@ -93,6 +93,7 @@ class TestOrderPlace(FrappeTestCase):
             "qty": 10,
             "ordered_qty": 0,
             "rate": 5000,
+            "base_rate": 5000,
             "uom": "Cái",
         }).insert(ignore_permissions=True)
 
@@ -164,6 +165,7 @@ class TestOrderPlace(FrappeTestCase):
             "qty": 10,
             "ordered_qty": 0,
             "rate": 5000,
+            "base_rate": 5000,
             "uom": "Cái",
         }).insert(ignore_permissions=True)
 

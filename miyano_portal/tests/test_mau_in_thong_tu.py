@@ -18,10 +18,12 @@ from frappe.www.printview import get_html_and_style
 from erpnext.selling.doctype.sales_order.sales_order import make_delivery_note
 from erpnext.stock.doctype.stock_entry.stock_entry_utils import make_stock_entry
 
+from miyano_portal.tests.lo_ghep import tao_lo_ghep
 from miyano_portal.patches.v1_28.cap_nhat_02vt_bien_ban_ban_giao import (
 	TIEU_DE_LOG,
 	execute as cap_nhat_02vt,
 )
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from miyano_portal.setup.gan_mau_in_mac_dinh import MAC_DINH, gan_mau_in_mac_dinh
 from miyano_portal.setup.install_bien_ban_print_formats import (
 	FORMATS,
@@ -244,13 +246,15 @@ class TestMauPhieuXuat02VT(FrappeTestCase):
 		# thì bộ test này kiểm bản HTML của lần cài đầu tiên chứ không kiểm mã
 		# nguồn đang sửa. Đồng bộ về đúng hằng số trước mọi khẳng định.
 		frappe.db.set_value(
-			"Print Format", NAME_PHIEU_XUAT_02VT, "html", HTML_PHIEU_XUAT_02VT,
+			"Print Format", NAME_PHIEU_XUAT_02VT,
+			# `miyano_erp` tắt mẫu này trên site mới; ở đây kiểm nội dung mẫu nên bật lại.
+			{"html": HTML_PHIEU_XUAT_02VT, "disabled": 0},
 			update_modified=False,
 		)
 		if not frappe.db.exists("Customer", self.KHACH):
 			frappe.get_doc({
 				"doctype": "Customer", "customer_name": self.KHACH,
-				"customer_type": "Company", "customer_group": "All Customer Groups",
+				"customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
 				"territory": "All Territories",
 			}).insert(ignore_permissions=True)
 
@@ -347,17 +351,10 @@ class TestMauPhieuXuat02VT(FrappeTestCase):
 			)
 
 	def _bundle(self, batches, qty):
-		from erpnext.stock.doctype.serial_and_batch_bundle.test_serial_and_batch_bundle import (
-			make_serial_batch_bundle,
-		)
-
-		return make_serial_batch_bundle({
-			"item_code": self.ITEM_LO, "warehouse": self.KHO, "qty": qty,
-			"batches": frappe._dict(batches), "voucher_type": "Delivery Note",
-			"posting_date": frappe.utils.today(), "posting_time": frappe.utils.nowtime(),
-			"type_of_transaction": "Outward", "company": self.COMPANY,
-			"do_not_submit": True,
-		}).name
+		return tao_lo_ghep(
+			item_code=self.ITEM_LO, warehouse=self.KHO, company=self.COMPANY, batches=batches, qty=qty,
+			posting_date=frappe.utils.today(), posting_time=frappe.utils.nowtime(),
+		).name
 
 	def _render(self, doc):
 		return get_html_and_style(

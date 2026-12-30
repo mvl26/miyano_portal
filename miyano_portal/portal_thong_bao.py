@@ -14,7 +14,7 @@ TIEN_TO_HO_TRO_HDDT = "Portal - Yêu cầu hỗ trợ HĐĐT"
 TIEN_TO_KIEM_HANG = "Portal - Kiểm hàng có vấn đề"
 
 # Hai role của module HĐĐT (team Dev) — tạo bởi
-# `erpnext.einvoice.setup._make_roles()` khi `bench migrate`, KHÔNG phải role
+# `miyano_erp.miyano_einvoice.setup._make_roles()` khi `bench migrate`, KHÔNG phải role
 # của app này. Chỉ THAM CHIẾU tên bằng chuỗi để tìm người nhận, không tạo
 # lại/không cấp quyền gì thêm cho chúng.
 _ROLE_KE_TOAN_HDDT = ("Kế toán HĐĐT", "Kế toán trưởng HĐĐT")

@@ -31,3 +31,9 @@ def after_install():
         # `set_all_patches_as_completed` ghi khống vào đó.
         execute_patch(patch)
     frappe.db.commit()
+
+
+def sau_setup_wizard(args=None):
+    """App được cài trước setup wizard: các patch cần công ty, kho, nhóm hàng đã bỏ qua phần đó. Chạy lại
+    chúng khi các thứ ấy vừa có."""
+    after_install()

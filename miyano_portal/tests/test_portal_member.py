@@ -3,6 +3,7 @@
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from miyano_portal import portal_context, portal_thong_bao_khach
 
 # VÒNG SỬA 3 (F5, re-review độc lập): bản trước dùng trực tiếp "Bệnh viện
@@ -29,7 +30,7 @@ class _NenThanhVien(FrappeTestCase):
 		for ten in (KHACH_BM, KHACH_PXN):
 			frappe.get_doc({
 				"doctype": "Customer", "customer_name": ten,
-				"customer_type": "Company", "customer_group": "All Customer Groups",
+				"customer_type": "Company", "customer_group": nhom_khach_mac_dinh(),
 				"territory": "All Territories",
 			}).insert(ignore_permissions=True)
 		self.kp_bm = frappe.get_doc({

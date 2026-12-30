@@ -25,6 +25,7 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, today
 
+from miyano_portal.setup.nhom_khach import nhom_khach_mac_dinh
 from miyano_portal import bang_gia_khach, dat_hang, gia_hdnt
 from miyano_portal.api import portal
 from miyano_portal.setup.seed_demo import COMPANY, seed_demo
@@ -91,7 +92,7 @@ class _GiaFixture(FrappeTestCase):
         }).insert(ignore_permissions=True)
         frappe.get_doc({
             "doctype": "Customer", "customer_name": ten, "customer_type": "Company",
-            "customer_group": "All Customer Groups", "territory": "All Territories",
+            "customer_group": nhom_khach_mac_dinh(), "territory": "All Territories",
             "default_price_list": bang_gia,
         }).insert(ignore_permissions=True)
         return ten, bang_gia
@@ -257,6 +258,11 @@ class TestDongBoGia(_GiaFixture):
         khach, bang_gia = self._khach_rieng()
         goc = frappe.db.get_value("Item", VT, "stock_uom")
         khac = "Box" if goc != "Box" else "Nos"
+        # v16 không nhận dòng giá theo đơn vị mà mặt hàng chưa khai quy đổi.
+        mat_hang = frappe.get_doc("Item", VT)
+        if not any(d.uom == khac for d in mat_hang.uoms):
+            mat_hang.append("uoms", {"uom": khac, "conversion_factor": 10})
+            mat_hang.save()
         self._dong_gia(bang_gia, 95000, uom=khac)
         self.assertIsNone(bang_gia_khach.gia_bang_gia(khach, VT))
         bo = self._hdnt(customer=khach, dong=[{"item_code": VT, "qty": 500, "rate": 95000}])

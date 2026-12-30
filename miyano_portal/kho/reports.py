@@ -141,6 +141,15 @@ _CHUNG_TU_LABEL = {
 }
 
 
+def _ton_truoc_ngay(kho: str, vat_tu: str, ngay) -> float:
+	"""Tồn đầu kỳ: tổng số lượng trên sổ trước `ngay`."""
+	return frappe.utils.flt(frappe.db.sql(
+		"""select sum(so_luong) from `tabCustomer Stock Ledger Entry`
+		where kho=%s and vat_tu=%s and ngay < %s""",
+		(kho, vat_tu, ngay),
+	)[0][0])
+
+
 def _r(v) -> float:
 	"""Làm tròn rác dấu phẩy động về 0 (cùng ngưỡng EPS với ledger.py)."""
 	v = float(v or 0)
@@ -345,11 +354,7 @@ def the_kho_rows(kho: str, vat_tu: str, tu_ngay, den_ngay) -> list[dict]:
 	# SUM() ở SQL thay vì kéo cả lịch sử-trước-kỳ về Python rồi sum() (M-5,
 	# review E4 phần B) — một kho lâu năm có thể có hàng nghìn dòng trước
 	# tu_ngay, không cần rời DB để cộng một cột số.
-	balance = frappe.utils.flt(frappe.db.get_value(
-		"Customer Stock Ledger Entry",
-		{"kho": kho, "vat_tu": vat_tu, "ngay": ["<", tu]},
-		"sum(so_luong)",
-	))
+	balance = _ton_truoc_ngay(kho, vat_tu, tu)
 
 	entries = frappe.get_all(
 		"Customer Stock Ledger Entry",
@@ -442,11 +447,7 @@ def _nhat_ky_filtered_rows(
 	# SUM() ở SQL thay vì kéo cả lịch sử-trước-kỳ về Python rồi sum() (M-5,
 	# review E4 phần B) — một kho lâu năm có thể có hàng nghìn dòng trước
 	# tu_ngay, không cần rời DB để cộng một cột số.
-	balance = frappe.utils.flt(frappe.db.get_value(
-		"Customer Stock Ledger Entry",
-		{"kho": kho, "vat_tu": vat_tu, "ngay": ["<", tu]},
-		"sum(so_luong)",
-	))
+	balance = _ton_truoc_ngay(kho, vat_tu, tu)
 
 	entries = frappe.get_all(
 		"Customer Stock Ledger Entry",
