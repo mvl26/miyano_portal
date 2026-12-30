@@ -22,13 +22,22 @@
       <div class="mp-logo"><span class="mp-mark"><i></i></span><span>MIYANO</span></div>
       <h1 class="mp-title">Đăng nhập Client Portal</h1>
       <p class="mp-tagline">Cổng đặt hàng vật tư y tế – hoá chất xét nghiệm theo Hợp đồng nguyên tắc</p>
-      <form onsubmit="return miyanoLogin(event)">
+      <form id="mp-pwd-form" onsubmit="return miyanoLogin(event)">
         <div class="mp-field"><label for="usr">Email đăng nhập</label>
           <input id="usr" type="email" placeholder="ten@congty.vn" required autocomplete="username"></div>
         <div class="mp-field"><label for="pwd">Mật khẩu</label>
           <input id="pwd" type="password" placeholder="••••••••" required autocomplete="current-password"></div>
         <button type="submit" class="mp-btn" id="mp-login-btn">Đăng nhập</button>
         <p id="err" class="mp-err" role="alert"></p>
+      </form>
+      <form id="mp-otp-form" onsubmit="return miyanoOtp(event)" hidden>
+        <p id="mp-otp-note" class="mp-otp-note"></p>
+        <div class="mp-field"><label for="otp">Mã xác thực</label>
+          <input id="otp" type="text" inputmode="numeric" pattern="[0-9 ]*" maxlength="8" placeholder="6 chữ số"
+            required autocomplete="one-time-code"></div>
+        <button type="submit" class="mp-btn" id="mp-otp-btn">Xác nhận</button>
+        <p id="otp-err" class="mp-err" role="alert"></p>
+        <button type="button" class="mp-link" onclick="miyanoVeDau('')">Đăng nhập lại từ đầu</button>
       </form>
       <p class="mp-hint">Chưa có tài khoản? Liên hệ nhân viên kinh doanh Miyano<br>Hotline: 024 xxxx xxxx – sales@miyano.com.vn</p>
     </div>
@@ -82,6 +91,11 @@
   .mp-login .mp-btn:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(2,119,189,.35)}
   .mp-login .mp-btn:disabled{opacity:.7;cursor:default}
   .mp-login .mp-err{color:#b71c1c;font-size:13.5px;min-height:20px;margin:12px 0 0;text-align:center}
+  .mp-login form[hidden]{display:none}
+  .mp-login .mp-otp-note{color:#44546a;font-size:14px;line-height:1.55;margin:0 0 16px}
+  .mp-login .mp-link{display:block;margin:4px auto 0;padding:8px;background:none;border:none;color:#0277bd;
+    font-size:14px;font-family:inherit;cursor:pointer}
+  .mp-login .mp-link:focus-visible{outline:none;border-radius:6px;box-shadow:0 0 0 3px rgba(2,119,189,.35)}
   .mp-login .mp-hint{margin-top:24px;padding-top:20px;border-top:1px solid #e4e8ef;font-size:13px;color:#44546a;line-height:1.6}
   @media (max-width:900px){
     .mp-login{grid-template-columns:1fr;background:#fff}
@@ -93,23 +107,81 @@
   @media (prefers-reduced-motion:reduce){.mp-login *{transition:none!important}}
 </style>
 <script>
+// Bước hai của xác thực hai lớp: máy chủ giữ mật khẩu theo mã phiên tạm này, trang không giữ.
+let miyanoTmpId = null;
+const mpEl = (id) => document.getElementById(id);
+
+function miyanoGui(truong){
+  return fetch('/api/method/login', {method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'},
+    body:new URLSearchParams(truong)});
+}
+
+function miyanoVeDau(loi){
+  miyanoTmpId = null;
+  mpEl('mp-otp-form').hidden = true; mpEl('mp-pwd-form').hidden = false;
+  mpEl('pwd').value = ''; mpEl('err').innerText = loi;
+  mpEl('pwd').focus();
+}
+
+function miyanoHoiMa(d){
+  const v = d.verification || {};
+  const ghiChu = {
+    'OTP App': 'Mở ứng dụng xác thực trên điện thoại (Google Authenticator, Microsoft Authenticator…) và nhập mã 6 số của Miyano.',
+    'SMS': 'Mã xác thực đã được gửi tới số điện thoại đăng ký của tài khoản.',
+    'Email': 'Hệ thống đã gửi hướng dẫn xác thực tới email của bạn. Làm theo email rồi nhập mã 6 số vào đây. Đừng đóng trang này.'
+  };
+  // `setup` sai ở OTP App nghĩa là chưa cài lần nào; ở SMS/Email nghĩa là gửi không được.
+  if(!v.setup){ miyanoVeDau('Không gửi được mã xác thực. Vui lòng liên hệ Miyano.'); return; }
+  miyanoTmpId = d.tmp_id;
+  mpEl('mp-otp-note').innerText = ghiChu[v.method] || 'Nhập mã xác thực của bạn.';
+  mpEl('mp-pwd-form').hidden = true; mpEl('mp-otp-form').hidden = false;
+  mpEl('otp').value = ''; mpEl('otp-err').innerText = ''; mpEl('otp').focus();
+}
+
 async function miyanoLogin(e){
   e.preventDefault();
-  const btn = document.getElementById('mp-login-btn');
-  const err = document.getElementById('err');
+  const btn = mpEl('mp-login-btn'), err = mpEl('err');
   err.innerText = '';
   btn.disabled = true; btn.innerText = 'Đang đăng nhập…';
   try{
-    const r = await fetch('/api/method/login', {method:'POST',
-      headers:{'Content-Type':'application/x-www-form-urlencoded'},
-      body:new URLSearchParams({usr:document.getElementById('usr').value,
-                                pwd:document.getElementById('pwd').value})});
-    if(r.ok){ location.href='/portal'; return false; }
-    err.innerText = 'Sai email hoặc mật khẩu';
+    const r = await miyanoGui({usr:mpEl('usr').value, pwd:mpEl('pwd').value});
+    if(r.ok){
+      const d = await r.json();
+      // Trả lời 200 kèm `verification` là CHƯA đăng nhập: còn thiếu mã xác thực.
+      if(!d.verification){ location.href='/portal'; return false; }
+      miyanoHoiMa(d);
+    }else if(r.status === 401){ err.innerText = 'Sai email hoặc mật khẩu'; }
+    else if(r.status === 429){ err.innerText = 'Bạn đã thử quá nhiều lần. Vui lòng đợi ít phút rồi thử lại.'; }
+    else{ err.innerText = 'Chưa đăng nhập được. Vui lòng thử lại sau hoặc liên hệ Miyano.'; }
   }catch(ex){
     err.innerText = 'Không kết nối được máy chủ';
   }
   btn.disabled = false; btn.innerText = 'Đăng nhập';
+  return false;
+}
+
+async function miyanoOtp(e){
+  e.preventDefault();
+  const btn = mpEl('mp-otp-btn'), err = mpEl('otp-err');
+  err.innerText = '';
+  btn.disabled = true; btn.innerText = 'Đang kiểm tra…';
+  try{
+    const r = await miyanoGui({otp:mpEl('otp').value.replace(/\s/g,''), tmp_id:miyanoTmpId});
+    if(r.ok){ location.href='/portal'; return false; }
+    const d = await r.json().catch(() => ({}));
+    if(d.exc_type === 'ExpiredLoginException' || (r.status !== 401 && r.status !== 429)){
+      miyanoVeDau('Phiên đăng nhập đã hết hạn. Vui lòng nhập lại mật khẩu.');
+    }else{
+      err.innerText = r.status === 429
+        ? 'Bạn đã thử quá nhiều lần. Vui lòng đợi ít phút rồi thử lại.'
+        : 'Mã xác thực không đúng. Vui lòng nhập mã đang hiện trên ứng dụng.';
+      mpEl('otp').select();
+    }
+  }catch(ex){
+    err.innerText = 'Không kết nối được máy chủ';
+  }
+  btn.disabled = false; btn.innerText = 'Xác nhận';
   return false;
 }
 </script>

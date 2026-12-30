@@ -11,15 +11,15 @@ app_license = "mit"
 required_apps = ["frappe/frappe", "erpnext", "mvl26/miyano_erp"]
 
 # Each item in the list will be shown as an app in the apps page
-# add_to_apps_screen = [
-# 	{
-# 		"name": "miyano_portal",
-# 		"logo": "/assets/miyano_portal/logo.png",
-# 		"title": "Miyano Portal",
-# 		"route": "/miyano_portal",
-# 		"has_permission": "miyano_portal.api.permission.has_app_permission"
-# 	}
-# ]
+add_to_apps_screen = [
+	{
+		"name": "miyano_portal",
+		"logo": "/assets/miyano_portal/images/cong-khach-hang.svg",
+		"title": "Cổng khách",
+		"route": "/miyano_portal",
+		"has_permission": "miyano_portal.man_hinh_app.hien_bieu_tuong",
+	}
+]
 
 # Includes in <head>
 # ------------------
